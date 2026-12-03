@@ -1,4 +1,4 @@
-import type { JSX } from 'react';
+import type { CSSProperties, JSX } from 'react';
 
 export function PearlTrio({
   withLines = false,
@@ -34,8 +34,57 @@ export function PearlTrio({
 }
 
 /**
+ * Sculpted tulip bloom centered at (0, 0) at the calyx/stem attachment,
+ * blooming straight upward along -Y so `translate(x, y) rotate(angle)`
+ * aligns the flower axis identically with its stem tangent.
+ */
+function TulipHead({
+  outerFill,
+  innerFill,
+  strokeColor = '#C5AC62',
+}: {
+  readonly outerFill: string;
+  readonly innerFill: string;
+  readonly strokeColor?: string;
+}): JSX.Element {
+  return (
+    <>
+      {/* Left outer petal */}
+      <path
+        d="M-0.8 0 C -10.5 -2.5, -13.2 -13.5, -8.2 -25 C -4 -21.5, -1.6 -12.5, -0.2 -1.5 Z"
+        fill={outerFill}
+        stroke={strokeColor}
+        strokeOpacity="0.32"
+        strokeWidth="0.65"
+      />
+      {/* Right outer petal */}
+      <path
+        d="M0.8 0 C 10.5 -2.5, 13.2 -13.5, 8.2 -25 C 4 -21.5, 1.6 -12.5, 0.2 -1.5 Z"
+        fill={outerFill}
+        stroke={strokeColor}
+        strokeOpacity="0.32"
+        strokeWidth="0.65"
+      />
+      {/* Cupped center inner petal */}
+      <path
+        d="M0 0.4 C -7.4 -2.8, -8.2 -16.5, 0 -28.5 C 8.2 -16.5, 7.4 -2.8, 0 0.4 Z"
+        fill={innerFill}
+        stroke={strokeColor}
+        strokeOpacity="0.28"
+        strokeWidth="0.6"
+      />
+      {/* Subtle olive-sage calyx cradling the base at (0, 0) */}
+      <path
+        d="M-3.6 0.6 C -2.6 -2.8, 2.6 -2.8, 3.6 0.6 C 1.5 2.1, -1.5 2.1, -3.6 0.6 Z"
+        fill="#596A47"
+      />
+    </>
+  );
+}
+
+/**
  * Corner botanical sprig (olive/sage leaves + butter-yellow & ivory tulips + tiny pearls)
- * matching the top-left and bottom-right accents on both the envelope canvas and hero card.
+ * matching the envelope tulip bouquet style on both the envelope canvas and hero card.
  */
 export function CornerTulipBranch({
   position,
@@ -49,7 +98,7 @@ export function CornerTulipBranch({
   return (
     <svg
       aria-hidden="true"
-      viewBox="0 0 210 180"
+      viewBox="0 0 220 200"
       fill="none"
       className={`pointer-events-none select-none ${className}`}
       style={isBottomRight ? { transform: 'rotate(180deg)' } : undefined}
@@ -59,14 +108,20 @@ export function CornerTulipBranch({
           <stop offset="0%" stopColor="#6D7D5C" />
           <stop offset="100%" stopColor="#4F5E41" />
         </linearGradient>
-        <linearGradient id={`rb-petal-yellow-${position}`} x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#FFFDF4" />
-          <stop offset="55%" stopColor="#F4E399" />
-          <stop offset="100%" stopColor="#DEC262" />
+        <linearGradient id={`rb-petal-yellow-${position}`} x1="0%" y1="100%" x2="0%" y2="0%">
+          <stop offset="0%" stopColor="#DEC262" />
+          <stop offset="50%" stopColor="#F5E59F" />
+          <stop offset="100%" stopColor="#FFFDF5" />
         </linearGradient>
-        <linearGradient id={`rb-petal-ivory-${position}`} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#FFFFFF" />
-          <stop offset="100%" stopColor="#EAE4D3" />
+        <linearGradient id={`rb-petal-yellow-outer-${position}`} x1="0%" y1="100%" x2="0%" y2="0%">
+          <stop offset="0%" stopColor="#D7BA5A" />
+          <stop offset="65%" stopColor="#EFE092" />
+          <stop offset="100%" stopColor="#FBF6DC" />
+        </linearGradient>
+        <linearGradient id={`rb-petal-ivory-${position}`} x1="0%" y1="100%" x2="0%" y2="0%">
+          <stop offset="0%" stopColor="#E6D9B4" />
+          <stop offset="55%" stopColor="#F8F3E1" />
+          <stop offset="100%" stopColor="#FFFFFF" />
         </linearGradient>
         <radialGradient id={`rb-pearl-grad-${position}`} cx="35%" cy="30%" r="65%">
           <stop offset="0%" stopColor="#FFFFFF" />
@@ -75,55 +130,85 @@ export function CornerTulipBranch({
         </radialGradient>
       </defs>
 
-      {/* Main botanical stems */}
+      {/* Main botanical stems — each ends cleanly at the centered base of its tulip */}
       <path
-        d="M-8 -4 C 34 26, 78 62, 128 118"
-        stroke="#526142"
-        strokeWidth="2.2"
+        d="M-6 10 C 36 12, 82 20, 128 38"
+        stroke="#5E6E4D"
+        strokeWidth="1.8"
         strokeLinecap="round"
       />
       <path
-        d="M12 -10 C 52 10, 90 28, 126 50"
-        stroke="#627350"
+        d="M-8 -6 C 32 22, 72 52, 108 88"
+        stroke="#526142"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+      />
+      <path
+        d="M6 -6 C 18 36, 32 80, 52 120"
+        stroke="#5E6E4D"
         strokeWidth="1.8"
         strokeLinecap="round"
       />
 
-      {/* Sage & olive leaves */}
+      {/* Sage & olive leaves with delicate gold edges matching the envelope bouquet */}
       <path
-        d="M22 18 C 52 10, 84 20, 98 38 C 72 44, 40 36, 22 18 Z"
+        d="M42 15 C 66 2, 92 4, 110 16 C 88 22, 62 22, 42 15 Z"
         fill={`url(#rb-leaf-${position})`}
+        stroke="#C5AC62"
+        strokeWidth="0.75"
+        opacity="0.88"
+      />
+      <path
+        d="M44 36 C 70 30, 96 40, 112 56 C 86 60, 60 52, 44 36 Z"
+        fill={`url(#rb-leaf-${position})`}
+        stroke="#C5AC62"
+        strokeWidth="0.75"
+        opacity="0.92"
+      />
+      <path
+        d="M28 58 C 52 68, 70 90, 76 114 C 52 104, 34 82, 28 58 Z"
+        fill={`url(#rb-leaf-${position})`}
+        stroke="#C5AC62"
+        strokeWidth="0.75"
         opacity="0.9"
       />
       <path
-        d="M4 46 C 36 56, 62 84, 68 112 C 40 104, 14 78, 4 46 Z"
-        fill={`url(#rb-leaf-${position})`}
-        opacity="0.85"
-      />
-      <path
-        d="M54 -8 C 82 -14, 114 -4, 134 14 C 106 18, 76 10, 54 -8 Z"
-        fill="#7E8E6D"
+        d="M16 48 C 4 72, 4 98, 16 118 C 26 98, 26 72, 16 48 Z"
+        fill="#6D7D5C"
+        stroke="#C5AC62"
+        strokeWidth="0.75"
         opacity="0.82"
       />
 
-      {/* Upper ivory tulip bud */}
-      <g transform="translate(132 42) rotate(36)">
-        <ellipse cx="-11" cy="0" rx="11" ry="20" fill={`url(#rb-petal-ivory-${position})`} />
-        <ellipse cx="11" cy="0" rx="11" ry="20" fill={`url(#rb-petal-ivory-${position})`} />
-        <ellipse cx="0" cy="-2" rx="11" ry="22" fill="#FFFDF8" />
+      {/* Upper-right ivory & cream tulip — centered and tangent-aligned (+111deg) */}
+      <g transform="translate(128 38) rotate(111) scale(0.95)">
+        <TulipHead
+          outerFill={`url(#rb-petal-ivory-${position})`}
+          innerFill={`url(#rb-petal-yellow-${position})`}
+        />
       </g>
 
-      {/* Lower butter-yellow & ivory tulip bud */}
-      <g transform="translate(106 84) rotate(42)">
-        <ellipse cx="-11" cy="0" rx="12" ry="22" fill={`url(#rb-petal-ivory-${position})`} />
-        <ellipse cx="11" cy="0" rx="12" ry="22" fill={`url(#rb-petal-ivory-${position})`} />
-        <ellipse cx="0" cy="-2" rx="11" ry="24" fill={`url(#rb-petal-yellow-${position})`} />
+      {/* Center primary butter-yellow tulip — centered and tangent-aligned (+135deg) */}
+      <g transform="translate(108 88) rotate(135) scale(1.12)">
+        <TulipHead
+          outerFill={`url(#rb-petal-yellow-outer-${position})`}
+          innerFill={`url(#rb-petal-yellow-${position})`}
+        />
+      </g>
+
+      {/* Lower-left butter-yellow tulip — centered and tangent-aligned (+153deg) */}
+      <g transform="translate(52 120) rotate(153) scale(0.96)">
+        <TulipHead
+          outerFill={`url(#rb-petal-yellow-outer-${position})`}
+          innerFill={`url(#rb-petal-yellow-${position})`}
+        />
       </g>
 
       {/* Luminous tiny pearls */}
-      <circle cx="132" cy="122" r="4.5" fill={`url(#rb-pearl-grad-${position})`} />
-      <circle cx="88" cy="108" r="3" fill="#DEC262" opacity="0.85" />
-      <circle cx="122" cy="76" r="3.5" fill={`url(#rb-pearl-grad-${position})`} />
+      <circle cx="92" cy="40" r="3.4" fill={`url(#rb-pearl-grad-${position})`} />
+      <circle cx="72" cy="76" r="3.2" fill={`url(#rb-pearl-grad-${position})`} />
+      <circle cx="38" cy="100" r="3" fill={`url(#rb-pearl-grad-${position})`} />
+      <circle cx="90" cy="96" r="2.5" fill="#DEC262" opacity="0.82" />
     </svg>
   );
 }
@@ -141,10 +226,15 @@ export function EnvelopeTulipBouquet({ className = '' }: { readonly className?: 
       className={`pointer-events-none select-none ${className}`}
     >
       <defs>
-        <linearGradient id="rb-env-tulip-gold" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#FFFDF5" />
-          <stop offset="65%" stopColor="#F5E59F" />
-          <stop offset="100%" stopColor="#E1C668" />
+        <linearGradient id="rb-env-tulip-gold" x1="0%" y1="100%" x2="0%" y2="0%">
+          <stop offset="0%" stopColor="#E1C668" />
+          <stop offset="55%" stopColor="#F5E59F" />
+          <stop offset="100%" stopColor="#FFFDF5" />
+        </linearGradient>
+        <linearGradient id="rb-env-tulip-outer" x1="0%" y1="100%" x2="0%" y2="0%">
+          <stop offset="0%" stopColor="#D7BA5A" />
+          <stop offset="65%" stopColor="#F2E196" />
+          <stop offset="100%" stopColor="#FBF6DC" />
         </linearGradient>
         <radialGradient id="rb-env-pearl" cx="35%" cy="30%" r="65%">
           <stop offset="0%" stopColor="#FFFFFF" />
@@ -153,56 +243,50 @@ export function EnvelopeTulipBouquet({ className = '' }: { readonly className?: 
         </radialGradient>
       </defs>
 
-      {/* Stems */}
-      <path d="M24 128 C 30 96, 38 66, 44 36" stroke="#C5AC62" strokeWidth="1.6" strokeLinecap="round" />
-      <path d="M25 128 C 44 96, 60 72, 74 44" stroke="#C5AC62" strokeWidth="1.6" strokeLinecap="round" />
-      <path d="M26 128 C 52 108, 78 92, 98 76" stroke="#C5AC62" strokeWidth="1.6" strokeLinecap="round" />
+      {/* Stems — each ends cleanly at the centered base of its tulip */}
+      <path d="M32 128 C 28 96, 26 68, 24 40" stroke="#C5AC62" strokeWidth="1.6" strokeLinecap="round" />
+      <path d="M32 128 C 45 96, 58 68, 70 42" stroke="#C5AC62" strokeWidth="1.6" strokeLinecap="round" />
+      <path d="M32 128 C 56 108, 78 92, 96 74" stroke="#C5AC62" strokeWidth="1.6" strokeLinecap="round" />
 
       {/* Olive-sage leaves with subtle gold outline */}
       <path
-        d="M36 96 C 24 80, 22 62, 30 50 C 40 60, 44 78, 36 96 Z"
+        d="M30 98 C 16 84, 14 66, 20 52 C 30 62, 36 80, 30 98 Z"
         fill="#596A47"
         stroke="#C5AC62"
         strokeWidth="0.9"
       />
       <path
-        d="M42 74 C 36 58, 38 42, 46 32 C 52 44, 52 60, 42 74 Z"
+        d="M42 82 C 38 64, 42 48, 50 38 C 56 50, 54 68, 42 82 Z"
         fill="#697B55"
         stroke="#C5AC62"
         strokeWidth="0.9"
       />
       <path
-        d="M52 106 C 64 96, 80 96, 92 104 C 78 112, 64 114, 52 106 Z"
+        d="M52 108 C 66 98, 82 98, 94 106 C 80 114, 64 116, 52 108 Z"
         fill="#596A47"
         stroke="#C5AC62"
         strokeWidth="0.9"
       />
 
-      {/* Left tulip */}
-      <g transform="translate(46 26) rotate(-10)">
-        <ellipse cx="-6.5" cy="0" rx="6" ry="13" fill="#F2E196" />
-        <ellipse cx="6.5" cy="0" rx="6" ry="13" fill="#F2E196" />
-        <ellipse cx="0" cy="-1" rx="6.5" ry="14" fill="url(#rb-env-tulip-gold)" />
+      {/* Left tulip — tangent-aligned (-4deg) */}
+      <g transform="translate(24 40) rotate(-4) scale(0.84)">
+        <TulipHead outerFill="url(#rb-env-tulip-outer)" innerFill="url(#rb-env-tulip-gold)" />
       </g>
 
-      {/* Center tulip */}
-      <g transform="translate(76 38) rotate(14)">
-        <ellipse cx="-6.5" cy="0" rx="6" ry="13" fill="#F2E196" />
-        <ellipse cx="6.5" cy="0" rx="6" ry="13" fill="#F2E196" />
-        <ellipse cx="0" cy="-1" rx="6.5" ry="14" fill="url(#rb-env-tulip-gold)" />
+      {/* Center tulip — tangent-aligned (+25deg) */}
+      <g transform="translate(70 42) rotate(25) scale(0.88)">
+        <TulipHead outerFill="url(#rb-env-tulip-outer)" innerFill="url(#rb-env-tulip-gold)" />
       </g>
 
-      {/* Right tulip */}
-      <g transform="translate(102 72) rotate(48)">
-        <ellipse cx="-6.5" cy="0" rx="6" ry="13" fill="#F2E196" />
-        <ellipse cx="6.5" cy="0" rx="6" ry="13" fill="#F2E196" />
-        <ellipse cx="0" cy="-1" rx="6.5" ry="14" fill="url(#rb-env-tulip-gold)" />
+      {/* Right tulip — tangent-aligned (+45deg) */}
+      <g transform="translate(96 74) rotate(45) scale(0.82)">
+        <TulipHead outerFill="url(#rb-env-tulip-outer)" innerFill="url(#rb-env-tulip-gold)" />
       </g>
 
       {/* Tiny luminous pearls */}
-      <circle cx="38" cy="54" r="2.8" fill="url(#rb-env-pearl)" />
-      <circle cx="60" cy="64" r="2.6" fill="url(#rb-env-pearl)" />
-      <circle cx="68" cy="88" r="2.8" fill="url(#rb-env-pearl)" />
+      <circle cx="34" cy="58" r="2.7" fill="url(#rb-env-pearl)" />
+      <circle cx="58" cy="66" r="2.6" fill="url(#rb-env-pearl)" />
+      <circle cx="68" cy="90" r="2.8" fill="url(#rb-env-pearl)" />
     </svg>
   );
 }
@@ -272,6 +356,7 @@ export function EnvelopePearlCharm({ className = '' }: { readonly className?: st
 
 /**
  * Embossed gold wax seal with monogram & olive ribbon bow tucked underneath.
+ * Renders the two initials slightly larger than the ampersand (e.g. "S&J").
  */
 export function WaxSealMonogram({
   monogram,
@@ -280,6 +365,8 @@ export function WaxSealMonogram({
   readonly monogram: string;
   readonly className?: string;
 }): JSX.Element {
+  const ampParts = /^([^&]+)&([^&]+)$/.exec(monogram.trim());
+
   return (
     <div className={`relative inline-flex flex-col items-center justify-center ${className}`}>
       {/* Metallic gold seal disc */}
@@ -300,14 +387,38 @@ export function WaxSealMonogram({
           }}
         >
           <span
-            className="text-base italic tracking-wide sm:text-lg"
+            data-testid="wax-seal-monogram"
+            className="inline-flex items-baseline justify-center italic tracking-wide"
             style={{
               fontFamily: "Garamond, 'Baskerville Old Face', 'Palatino Linotype', Georgia, serif",
               color: '#344026',
               textShadow: '0 1px 0 rgba(255, 248, 214, 0.5)',
             }}
           >
-            {monogram}
+            {ampParts ? (
+              <>
+                <span
+                  data-testid="wax-seal-initial-first"
+                  className="text-[20px] leading-none sm:text-[23px]"
+                >
+                  {ampParts[1]}
+                </span>
+                <span
+                  data-testid="wax-seal-ampersand"
+                  className="mx-[1px] text-[13px] leading-none opacity-90 sm:text-[15px]"
+                >
+                  &amp;
+                </span>
+                <span
+                  data-testid="wax-seal-initial-second"
+                  className="text-[20px] leading-none sm:text-[23px]"
+                >
+                  {ampParts[2]}
+                </span>
+              </>
+            ) : (
+              <span className="text-base sm:text-lg">{monogram}</span>
+            )}
           </span>
         </div>
       </div>
@@ -335,6 +446,99 @@ export function WaxSealMonogram({
         <path d="M37 14 L 47 30 L 40.5 27.5 L 34.5 16 Z" fill="#3D4C2D" stroke="#232E19" strokeWidth="0.8" />
         <rect x="30.5" y="9" width="7" height="7" rx="2.5" fill="#5D7148" stroke="#D5BC72" strokeWidth="0.9" />
       </svg>
+    </div>
+  );
+}
+
+interface BotanicalPetalParticle {
+  readonly leftPercent: number;
+  readonly topPercent: number;
+  readonly sizePx: number;
+  readonly durationSec: number;
+  readonly delaySec: number;
+  readonly swayPx: number;
+  readonly color: string;
+  readonly opacity: number;
+}
+
+const ROYAL_BOTANICAL_PETALS: readonly BotanicalPetalParticle[] = [
+  { leftPercent: 3, topPercent: -10, sizePx: 18, durationSec: 12.5, delaySec: 0, swayPx: 40, color: '#F5E59F', opacity: 0.8 },
+  { leftPercent: 7, topPercent: -12, sizePx: 14, durationSec: 15.5, delaySec: -6.2, swayPx: -32, color: '#FFFBF0', opacity: 0.84 },
+  { leftPercent: 11, topPercent: -9, sizePx: 21, durationSec: 14, delaySec: -3.1, swayPx: 44, color: '#EFE092', opacity: 0.76 },
+  { leftPercent: 15, topPercent: -13, sizePx: 15, durationSec: 16.5, delaySec: -10.4, swayPx: -36, color: '#FAF2CE', opacity: 0.82 },
+  { leftPercent: 19, topPercent: -10, sizePx: 17, durationSec: 13.5, delaySec: -7.8, swayPx: 34, color: '#E8CF74', opacity: 0.7 },
+  { leftPercent: 23, topPercent: -8, sizePx: 20, durationSec: 14.5, delaySec: -1.6, swayPx: -42, color: '#F5E59F', opacity: 0.78 },
+  { leftPercent: 27, topPercent: -11, sizePx: 13, durationSec: 17.5, delaySec: -12.1, swayPx: 28, color: '#FFFDF5', opacity: 0.85 },
+  { leftPercent: 31, topPercent: -14, sizePx: 16, durationSec: 15, delaySec: -4.9, swayPx: -30, color: '#FAF2CE', opacity: 0.8 },
+  { leftPercent: 35, topPercent: -9, sizePx: 19, durationSec: 13, delaySec: -9.3, swayPx: 38, color: '#EFE092', opacity: 0.74 },
+  { leftPercent: 39, topPercent: -12, sizePx: 14, durationSec: 16, delaySec: -2.4, swayPx: -34, color: '#E8CF74', opacity: 0.68 },
+  { leftPercent: 43, topPercent: -10, sizePx: 18, durationSec: 14.2, delaySec: -11.2, swayPx: 36, color: '#F5E59F', opacity: 0.78 },
+  { leftPercent: 47, topPercent: -11, sizePx: 22, durationSec: 12.8, delaySec: -5.5, swayPx: -44, color: '#FFFBF0', opacity: 0.82 },
+  { leftPercent: 51, topPercent: -9, sizePx: 15, durationSec: 16.8, delaySec: -8.7, swayPx: 30, color: '#FAF2CE', opacity: 0.8 },
+  { leftPercent: 55, topPercent: -13, sizePx: 17, durationSec: 14.8, delaySec: -0.9, swayPx: -38, color: '#EFE092', opacity: 0.75 },
+  { leftPercent: 59, topPercent: -10, sizePx: 14, durationSec: 17.2, delaySec: -13.4, swayPx: 32, color: '#FFFDF5', opacity: 0.84 },
+  { leftPercent: 63, topPercent: -8, sizePx: 20, durationSec: 13.2, delaySec: -3.8, swayPx: -36, color: '#F5E59F', opacity: 0.76 },
+  { leftPercent: 67, topPercent: -12, sizePx: 16, durationSec: 15.8, delaySec: -9.9, swayPx: 42, color: '#E8CF74', opacity: 0.7 },
+  { leftPercent: 71, topPercent: -10, sizePx: 19, durationSec: 14.4, delaySec: -6.7, swayPx: -34, color: '#FAF2CE', opacity: 0.82 },
+  { leftPercent: 75, topPercent: -13, sizePx: 15, durationSec: 16.4, delaySec: -1.9, swayPx: 34, color: '#FFFBF0', opacity: 0.84 },
+  { leftPercent: 79, topPercent: -9, sizePx: 17, durationSec: 13.8, delaySec: -11.8, swayPx: -40, color: '#F5E59F', opacity: 0.78 },
+  { leftPercent: 83, topPercent: -11, sizePx: 21, durationSec: 15.2, delaySec: -4.3, swayPx: 38, color: '#EFE092', opacity: 0.74 },
+  { leftPercent: 87, topPercent: -10, sizePx: 14, durationSec: 17.6, delaySec: -8.1, swayPx: -28, color: '#FAF2CE', opacity: 0.82 },
+  { leftPercent: 91, topPercent: -12, sizePx: 18, durationSec: 13.6, delaySec: -2.7, swayPx: 36, color: '#E8CF74', opacity: 0.7 },
+  { leftPercent: 95, topPercent: -9, sizePx: 15, durationSec: 16.2, delaySec: -10.6, swayPx: -32, color: '#FFFDF5', opacity: 0.84 },
+  { leftPercent: 17, topPercent: -11, sizePx: 13, durationSec: 18.2, delaySec: -14.2, swayPx: 26, color: '#F5E59F', opacity: 0.74 },
+  { leftPercent: 69, topPercent: -10, sizePx: 14, durationSec: 18.5, delaySec: -13.9, swayPx: -28, color: '#EFE092', opacity: 0.74 },
+];
+
+/**
+ * Gentle drifting butter-yellow & ivory tulip petals for the Royal Botanical
+ * envelope cover and opened invitation letter.
+ */
+export function RoyalBotanicalFallingPetals({
+  fixed = false,
+  className = '',
+}: {
+  readonly fixed?: boolean;
+  readonly className?: string;
+}): JSX.Element {
+  return (
+    <div
+      aria-hidden="true"
+      data-testid="royal-botanical-falling-petals"
+      className={`pointer-events-none ${fixed ? 'fixed inset-0' : 'absolute inset-0'} z-[15] overflow-hidden select-none ${className}`}
+    >
+      {ROYAL_BOTANICAL_PETALS.map((petal, idx) => (
+        <span
+          key={idx}
+          className="inv-ambient-fall absolute"
+          style={
+            {
+              left: `${petal.leftPercent}%`,
+              top: `${petal.topPercent}%`,
+              width: `${petal.sizePx}px`,
+              height: `${petal.sizePx}px`,
+              color: petal.color,
+              '--inv-p-duration': `${petal.durationSec}s`,
+              '--inv-p-delay': `${petal.delaySec}s`,
+              '--inv-p-sway': `${petal.swayPx}px`,
+            } as CSSProperties
+          }
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            className="h-full w-full drop-shadow-[0_1px_2px_rgba(62,76,48,0.12)]"
+            style={{ opacity: petal.opacity }}
+          >
+            <path
+              d="M12 2C8.8 5.4 6 9.4 6.4 14C6.8 17.8 9.2 20.6 12 21.5C14.8 20.6 17.2 17.8 17.6 14C18 9.4 15.2 5.4 12 2Z"
+              stroke="#C5AC62"
+              strokeOpacity="0.35"
+              strokeWidth="0.7"
+            />
+          </svg>
+        </span>
+      ))}
     </div>
   );
 }

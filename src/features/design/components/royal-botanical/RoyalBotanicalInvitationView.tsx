@@ -3,6 +3,7 @@ import { type CSSProperties, type JSX, useEffect, useState } from 'react';
 import {
   CornerTulipBranch,
   PearlTrio,
+  RoyalBotanicalFallingPetals,
 } from '@/features/design/components/royal-botanical/RoyalBotanicalArt';
 import type { RoyalBotanicalHouseholdContext } from '@/features/design/components/royal-botanical/RoyalBotanicalEnvelope';
 import { FaqNotesSection } from '@/features/design/components/sections/FaqNotesSection';
@@ -1142,8 +1143,11 @@ export function RoyalBotanicalInvitationView({
   return (
     <div
       data-testid="royal-botanical-letter-view"
-      className="rb-letter-reveal flex min-h-full w-full flex-col bg-[#F5F0E3] text-[#2F3A26]"
+      className="rb-letter-reveal relative flex min-h-full w-full flex-col bg-[#F5F0E3] text-[#2F3A26]"
     >
+      {/* Gentle falling butter-yellow & ivory tulip petals */}
+      <RoyalBotanicalFallingPetals fixed={!isMobileFrame} />
+
       {/* Clean Royal Botanical Top Navigation Bar (matches Image 8) */}
       <nav
         aria-label="Invitation sections"

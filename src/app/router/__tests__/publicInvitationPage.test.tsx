@@ -234,8 +234,20 @@ describe('PublicInvitationShellPage — /i/:token Verification & Zero-Echo Isola
       expect(dialog).toHaveTextContent('Respond to Invitation');
       expect(dialog).toHaveTextContent('Joyfully Accepts');
       expect(dialog).toHaveTextContent('Regretfully Declines');
-      expect(screen.getByTestId('rb-rsvp-seat-count')).toBeInTheDocument();
-      expect(screen.getByTestId('rb-rsvp-guest-name-0')).toHaveValue('Ana Reyes');
+      const guestNameEl = screen.getByTestId(
+        'rb-rsvp-guest-name-11111111-2222-4333-8444-555555555551',
+      );
+      expect(guestNameEl).toHaveTextContent('Ana Reyes');
+      expect(guestNameEl.tagName).not.toBe('INPUT');
+      expect(
+        screen.getByTestId('rb-rsvp-guest-attending-11111111-2222-4333-8444-555555555551'),
+      ).toHaveAttribute('aria-pressed', 'true');
+      await user.click(
+        screen.getByTestId('rb-rsvp-guest-declined-11111111-2222-4333-8444-555555555551'),
+      );
+      expect(
+        screen.getByTestId('rb-rsvp-guest-declined-11111111-2222-4333-8444-555555555551'),
+      ).toHaveAttribute('aria-pressed', 'true');
       expect(screen.getByTestId('rsvp-submit-button')).toHaveTextContent('SEND RESPONSE');
 
       await user.click(screen.getByTestId('rb-rsvp-dialog-close'));

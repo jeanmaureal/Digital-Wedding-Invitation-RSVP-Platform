@@ -4,6 +4,7 @@ import {
   CurlyGoldArrow,
   EnvelopePearlCharm,
   EnvelopeTulipBouquet,
+  RoyalBotanicalFallingPetals,
   WaxSealMonogram,
 } from '@/features/design/components/royal-botanical/RoyalBotanicalArt';
 import type { InvitationWeddingMetadata } from '@/features/design/schemas/designSchemas';
@@ -102,14 +103,17 @@ export function RoyalBotanicalEnvelope({
         isFullPage ? 'min-h-screen' : 'min-h-[640px] rounded-xl'
       } ${isZooming ? 'rb-stage-zooming' : ''}`}
     >
+      {/* Gentle falling butter-yellow & ivory tulip petals */}
+      <RoyalBotanicalFallingPetals />
+
       {/* Corner botanicals on the cream backdrop */}
       <CornerTulipBranch
         position="top-left"
-        className="absolute -top-4 -left-4 w-36 opacity-90 sm:w-52 md:w-64"
+        className="absolute -top-3 -left-3 z-[1] w-36 opacity-95 sm:w-52 md:w-64"
       />
       <CornerTulipBranch
         position="bottom-right"
-        className="absolute -right-4 -bottom-4 w-36 opacity-90 sm:w-52 md:w-64"
+        className="absolute -right-3 -bottom-3 z-[1] w-36 opacity-95 sm:w-52 md:w-64"
       />
 
       {/* Scattered luminous white pearls */}

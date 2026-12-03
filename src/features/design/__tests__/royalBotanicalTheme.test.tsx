@@ -73,7 +73,11 @@ describe('Royal Botanical Envelope Theme (<InvitationRenderer />)', () => {
     expect(screen.getByTestId('envelope-household-greeting')).toHaveTextContent(
       'Prepared for The Reyes Family',
     );
-    expect(screen.getByText(/S&J/)).toBeInTheDocument();
+    expect(screen.getByTestId('wax-seal-monogram')).toHaveTextContent('S&J');
+    expect(screen.getByTestId('wax-seal-initial-first')).toHaveTextContent('S');
+    expect(screen.getByTestId('wax-seal-ampersand')).toHaveTextContent('&');
+    expect(screen.getByTestId('wax-seal-initial-second')).toHaveTextContent('J');
+    expect(screen.getByTestId('royal-botanical-falling-petals')).toBeInTheDocument();
     expect(screen.queryByTestId('royal-botanical-letter-view')).not.toBeInTheDocument();
 
     // 2. Click envelope -> smooth opening -> sliding -> zooming -> full detailed page

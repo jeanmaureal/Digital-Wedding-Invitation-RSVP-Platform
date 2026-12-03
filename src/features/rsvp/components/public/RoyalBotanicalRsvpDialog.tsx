@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { CheckCircle2, Lock, Pencil, X } from 'lucide-react';
+import { Check, CheckCircle2, Lock, Pencil, X } from 'lucide-react';
 import { type FormEvent, type JSX, useEffect, useState } from 'react';
 import type {
   PublicExistingRsvpSubmission,
@@ -23,19 +23,6 @@ export interface RoyalBotanicalRsvpDialogProps {
   readonly onSubmitted?: (updated: PublicExistingRsvpSubmission) => void;
 }
 
-const ORDINAL_GUEST_LABELS = [
-  'PRIMARY GUEST FULL NAME',
-  'SECOND GUEST FULL NAME',
-  'THIRD GUEST FULL NAME',
-  'FOURTH GUEST FULL NAME',
-  'FIFTH GUEST FULL NAME',
-  'SIXTH GUEST FULL NAME',
-] as const;
-
-function getGuestSlotLabel(index: number): string {
-  return ORDINAL_GUEST_LABELS[index] ?? `GUEST ${index + 1} FULL NAME`;
-}
-
 function getSeatOptionLabel(count: number, maxSeats: number): string {
   if (count === 1) {
     return maxSeats === 1 ? '1 Guest (Reserved Seat)' : '1 Guest';
@@ -46,6 +33,47 @@ function getSeatOptionLabel(count: number, maxSeats: number): string {
       : `${count} Guests (All ${maxSeats} Reserved Seats)`;
   }
   return `${count} Guests`;
+}
+
+function buildInitialGuestStatusMap(
+  household: PublicHouseholdSummary,
+  existingSubmission: PublicExistingRsvpSubmission | null,
+): Record<string, 'attending' | 'declined'> {
+  const initial: Record<string, 'attending' | 'declined'> = {};
+  const existingMap = new Map(
+    (existingSubmission?.attendees ?? []).map((item) => [item.guestId, item.attendanceStatus]),
+  );
+  let defaultAttendingAssigned = 0;
+
+  for (const guest of household.guests) {
+    const saved = existingMap.get(guest.id);
+    if (saved) {
+      initial[guest.id] = saved;
+    } else if (existingSubmission?.overallStatus === 'declined') {
+      initial[guest.id] = 'declined';
+    } else if (defaultAttendingAssigned < household.maxAttendees) {
+      initial[guest.id] = 'attending';
+      defaultAttendingAssigned += 1;
+    } else {
+      initial[guest.id] = 'declined';
+    }
+  }
+
+  return initial;
+}
+
+function buildInitialGuestDietaryMap(
+  household: PublicHouseholdSummary,
+  existingSubmission: PublicExistingRsvpSubmission | null,
+): Record<string, string> {
+  const initial: Record<string, string> = {};
+  const existingMap = new Map(
+    (existingSubmission?.attendees ?? []).map((item) => [item.guestId, item.dietaryNotes]),
+  );
+  for (const guest of household.guests) {
+    initial[guest.id] = existingMap.get(guest.id) ?? guest.dietaryNotes ?? '';
+  }
+  return initial;
 }
 
 export function RoyalBotanicalRsvpDialog({
@@ -61,6 +89,7 @@ export function RoyalBotanicalRsvpDialog({
   onSubmitted,
 }: RoyalBotanicalRsvpDialogProps): JSX.Element | null {
   const maxSeats = Math.max(1, household.maxAttendees);
+  const hasNamedGuests = household.guests.length > 0;
 
   const [confirmedSubmission, setConfirmedSubmission] =
     useState<PublicExistingRsvpSubmission | null>(rsvp.existingSubmission);
@@ -68,37 +97,29 @@ export function RoyalBotanicalRsvpDialog({
   const [isEditing, setIsEditing] = useState<boolean>(rsvp.existingSubmission === null);
   const [validationError, setValidationError] = useState<string | null>(null);
 
-  const [overallStatus, setOverallStatus] = useState<'attending' | 'declined'>(
+  // Used only when a household has 0 named guests (unnamed seats fallback)
+  const [fallbackOverallStatus, setFallbackOverallStatus] = useState<'attending' | 'declined'>(
     rsvp.existingSubmission?.overallStatus ?? 'attending',
   );
-
-  const [selectedSeats, setSelectedSeats] = useState<number>(() => {
+  const [fallbackSelectedSeats, setFallbackSelectedSeats] = useState<number>(() => {
     if (rsvp.existingSubmission && rsvp.existingSubmission.overallStatus === 'attending') {
       return Math.min(maxSeats, Math.max(1, rsvp.existingSubmission.attendingCount));
     }
     return maxSeats;
   });
 
-  const [guestNames, setGuestNames] = useState<string[]>(() => {
-    const names: string[] = [];
-    for (let i = 0; i < maxSeats; i += 1) {
-      const existing = household.guests[i];
-      names.push(existing ? `${existing.firstName} ${existing.lastName}`.trim() : '');
-    }
-    return names;
-  });
+  // Per-individual attendance & dietary notes for named household guests
+  const [guestStatusMap, setGuestStatusMap] = useState<Record<string, 'attending' | 'declined'>>(
+    () => buildInitialGuestStatusMap(household, rsvp.existingSubmission),
+  );
+  const [guestDietaryMap, setGuestDietaryMap] = useState<Record<string, string>>(() =>
+    buildInitialGuestDietaryMap(household, rsvp.existingSubmission),
+  );
 
-  const [guestDietary, setGuestDietary] = useState<string[]>(() => {
-    const existingMap = new Map(
-      (rsvp.existingSubmission?.attendees ?? []).map((a) => [a.guestId, a.dietaryNotes]),
-    );
-    const notes: string[] = [];
-    for (let i = 0; i < maxSeats; i += 1) {
-      const g = household.guests[i];
-      notes.push(g ? (existingMap.get(g.id) ?? g.dietaryNotes ?? '') : '');
-    }
-    return notes;
-  });
+  // Additional unnamed plus-one seats (only when organizer enabled allowPlusOnes)
+  const [additionalGuestsCount, setAdditionalGuestsCount] = useState<number>(() =>
+    rsvp.existingSubmission ? rsvp.existingSubmission.additionalGuestsCount : 0,
+  );
 
   const [answersMap, setAnswersMap] = useState<Record<string, string>>(() => {
     const initial: Record<string, string> = {};
@@ -125,55 +146,65 @@ export function RoyalBotanicalRsvpDialog({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
+  const namedAttendingCount = hasNamedGuests
+    ? household.guests.reduce(
+        (acc, guest) => acc + ((guestStatusMap[guest.id] ?? 'declined') === 'attending' ? 1 : 0),
+        0,
+      )
+    : 0;
+
+  const maxAdditionalPlusOnes =
+    hasNamedGuests && rsvp.allowPlusOnes
+      ? Math.max(0, maxSeats - namedAttendingCount)
+      : 0;
+
+  const effectiveAdditionalGuests = hasNamedGuests
+    ? rsvp.allowPlusOnes && namedAttendingCount > 0
+      ? Math.min(additionalGuestsCount, maxAdditionalPlusOnes)
+      : 0
+    : fallbackOverallStatus === 'attending'
+      ? fallbackSelectedSeats
+      : 0;
+
+  const totalAttendingSelected = hasNamedGuests
+    ? namedAttendingCount + effectiveAdditionalGuests
+    : fallbackOverallStatus === 'attending'
+      ? fallbackSelectedSeats
+      : 0;
+
+  const derivedOverallStatus: 'attending' | 'declined' = hasNamedGuests
+    ? totalAttendingSelected > 0
+      ? 'attending'
+      : 'declined'
+    : fallbackOverallStatus;
+
   const submitMutation = useMutation({
-    mutationFn: () => {
-      const attendingSeatCount = overallStatus === 'attending' ? selectedSeats : 0;
-      const namedGuestCount = Math.min(household.guests.length, attendingSeatCount);
-      const additionalGuestsCount =
-        overallStatus === 'attending' ? Math.max(0, attendingSeatCount - namedGuestCount) : 0;
-
-      // Capture any companion names typed for unnamed slots into the note if not already present
-      const extraTypedNames =
-        overallStatus === 'attending'
-          ? guestNames
-              .slice(household.guests.length, attendingSeatCount)
-              .map((n) => n.trim())
-              .filter(Boolean)
-          : [];
-
-      const trimmedWishes = wishesNote.trim();
-      const combinedNote =
-        extraTypedNames.length > 0
-          ? trimmedWishes
-            ? `${trimmedWishes}\nGuests: ${extraTypedNames.join(', ')}`
-            : `Guests: ${extraTypedNames.join(', ')}`
-          : trimmedWishes;
-
-      return submitPublicHouseholdRsvp({
+    mutationFn: () =>
+      submitPublicHouseholdRsvp({
         rawToken,
         ...(client !== undefined ? { client } : {}),
         payload: {
-          overallStatus,
-          additionalGuestsCount,
-          householdNote: combinedNote.slice(0, 1000),
-          attendees: household.guests.map((guest, index) => {
-            const isAttending = overallStatus === 'attending' && index < attendingSeatCount;
+          overallStatus: derivedOverallStatus,
+          additionalGuestsCount:
+            derivedOverallStatus === 'attending' ? effectiveAdditionalGuests : 0,
+          householdNote: wishesNote.trim().slice(0, 500),
+          attendees: household.guests.map((guest) => {
+            const status = guestStatusMap[guest.id] ?? 'declined';
             return {
               guestId: guest.id,
-              attendanceStatus: isAttending ? 'attending' : 'declined',
-              dietaryNotes: isAttending ? (guestDietary[index] ?? '') : '',
+              attendanceStatus: status,
+              dietaryNotes: status === 'attending' ? (guestDietaryMap[guest.id] ?? '') : '',
             };
           }),
           answers:
-            overallStatus === 'attending'
+            derivedOverallStatus === 'attending'
               ? rsvp.questions.map((question) => ({
                   questionId: question.id,
                   answerText: answersMap[question.id] ?? '',
                 }))
               : [],
         },
-      });
-    },
+      }),
     onSuccess: (response) => {
       setValidationError(null);
       setConfirmedSubmission(response.submission);
@@ -192,17 +223,37 @@ export function RoyalBotanicalRsvpDialog({
 
   const coupleDisplay = `${partnerOneName} & ${partnerTwoName}`;
   const coupleUpper = coupleDisplay.toUpperCase();
+  const guestNameById = new Map(
+    household.guests.map((g) => [g.id, `${g.firstName} ${g.lastName}`.trim()]),
+  );
+
+  function populateFormFromConfirmed(saved: PublicExistingRsvpSubmission): void {
+    setFallbackOverallStatus(saved.overallStatus);
+    if (saved.overallStatus === 'attending') {
+      setFallbackSelectedSeats(Math.min(maxSeats, Math.max(1, saved.attendingCount)));
+    }
+    setAdditionalGuestsCount(saved.additionalGuestsCount);
+    setWishesNote(saved.householdNote);
+    setGuestStatusMap(buildInitialGuestStatusMap(household, saved));
+    setGuestDietaryMap(buildInitialGuestDietaryMap(household, saved));
+
+    const nextAnswers: Record<string, string> = {};
+    for (const ans of saved.answers) {
+      nextAnswers[ans.questionId] = ans.answerText;
+    }
+    setAnswersMap(nextAnswers);
+  }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
     setValidationError(null);
 
-    if (overallStatus === 'attending') {
-      for (let i = 0; i < selectedSeats; i += 1) {
-        if (!(guestNames[i] ?? '').trim()) {
-          setValidationError(`Please enter the full name for ${getGuestSlotLabel(i).toLowerCase()}.`);
-          return;
-        }
+    if (derivedOverallStatus === 'attending') {
+      if (totalAttendingSelected > maxSeats) {
+        setValidationError(
+          `Your invitation is reserved for up to ${maxSeats} ${maxSeats === 1 ? 'guest' : 'guests'} (${totalAttendingSelected} currently selected).`,
+        );
+        return;
       }
 
       for (const question of rsvp.questions) {
@@ -320,6 +371,30 @@ export function RoyalBotanicalRsvpDialog({
               ) : null}
             </div>
 
+            {confirmedSubmission.attendees.length > 0 ? (
+              <ul className="divide-y divide-[#E8DFC7] rounded-xl border border-[#E8DFC7] bg-[#FBF9F2] text-left text-xs">
+                {confirmedSubmission.attendees.map((att) => (
+                  <li
+                    key={att.guestId}
+                    className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5"
+                  >
+                    <span className="font-medium text-[#2F3A26]">
+                      {guestNameById.get(att.guestId) ?? 'Invited Guest'}
+                    </span>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.14em] uppercase ${
+                        att.attendanceStatus === 'attending'
+                          ? 'border border-[#D4BE6A] bg-[#FAF2CE] text-[#3E4C30]'
+                          : 'border border-[#DDD6C3] bg-[#F3EFE2] text-[#6E7663]'
+                      }`}
+                    >
+                      {att.attendanceStatus === 'attending' ? 'Attending' : 'Declined'}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+
             {confirmedSubmission.householdNote ? (
               <p className="rounded-xl border border-[#E8DFC7] bg-[#FBF9F2] px-4 py-3 text-xs italic text-[#5C6650]">
                 &ldquo;{confirmedSubmission.householdNote}&rdquo;
@@ -332,6 +407,7 @@ export function RoyalBotanicalRsvpDialog({
                   type="button"
                   data-testid="public-rsvp-edit-button"
                   onClick={() => {
+                    populateFormFromConfirmed(confirmedSubmission);
                     setValidationError(null);
                     setIsEditing(true);
                   }}
@@ -355,145 +431,300 @@ export function RoyalBotanicalRsvpDialog({
         {/* Interactive RSVP Form */}
         {rsvp.isAcceptingResponses && (isEditing || !confirmedSubmission) ? (
           <form noValidate onSubmit={handleSubmit} className="mt-6 space-y-5">
-            {/* 2-Card Attendance Selector */}
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                data-testid="rsvp-overall-attending-button"
-                onClick={() => setOverallStatus('attending')}
-                className="cursor-pointer rounded-2xl border px-3 py-4 text-center transition-all"
-                style={
-                  overallStatus === 'attending'
-                    ? {
-                        backgroundColor: '#FAF2CE',
-                        borderColor: '#D4BE6A',
-                        boxShadow: '0 4px 12px -6px rgba(194, 166, 90, 0.45)',
-                      }
-                    : {
-                        backgroundColor: '#F7F3E7',
-                        borderColor: '#E4DABF',
-                      }
-                }
-              >
-                <span
-                  className="block text-base font-medium text-[#2F3A26] sm:text-lg"
-                  style={{
-                    fontFamily:
-                      "Garamond, 'Baskerville Old Face', 'Palatino Linotype', Georgia, serif",
-                  }}
-                >
-                  Joyfully Accepts
-                </span>
-                <span className="mt-0.5 block text-[9px] font-semibold tracking-[0.18em] uppercase text-[#7A826F] sm:text-[10px]">
-                  WE&rsquo;LL BE THERE!
-                </span>
-              </button>
-
-              <button
-                type="button"
-                data-testid="rsvp-overall-declined-button"
-                onClick={() => setOverallStatus('declined')}
-                className="cursor-pointer rounded-2xl border px-3 py-4 text-center transition-all"
-                style={
-                  overallStatus === 'declined'
-                    ? {
-                        backgroundColor: '#FAF2CE',
-                        borderColor: '#D4BE6A',
-                        boxShadow: '0 4px 12px -6px rgba(194, 166, 90, 0.45)',
-                      }
-                    : {
-                        backgroundColor: '#F7F3E7',
-                        borderColor: '#E4DABF',
-                      }
-                }
-              >
-                <span
-                  className="block text-base font-medium text-[#2F3A26] sm:text-lg"
-                  style={{
-                    fontFamily:
-                      "Garamond, 'Baskerville Old Face', 'Palatino Linotype', Georgia, serif",
-                  }}
-                >
-                  Regretfully Declines
-                </span>
-                <span className="mt-0.5 block text-[9px] font-semibold tracking-[0.18em] uppercase text-[#7A826F] sm:text-[10px]">
-                  SENDING WARM WISHES
-                </span>
-              </button>
-            </div>
-
-            {overallStatus === 'attending' ? (
-              <div className="space-y-4">
-                {/* Seat Count Selector */}
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="rb-rsvp-seat-count"
-                    className="block text-[10px] font-semibold tracking-[0.16em] uppercase text-[#3E4C30]"
+            {hasNamedGuests ? (
+              <div className="space-y-3">
+                {/* Per-Guest Section Header & Live Capacity Counter */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-[10px] font-semibold tracking-[0.18em] uppercase text-[#3E4C30]">
+                    SELECT ATTENDANCE FOR EACH GUEST
+                  </p>
+                  <span
+                    data-testid="rb-rsvp-live-capacity"
+                    className={`rounded-full border px-3 py-0.5 text-[10px] font-semibold tracking-[0.14em] uppercase ${
+                      totalAttendingSelected > maxSeats
+                        ? 'border-red-300 bg-red-50 text-red-700'
+                        : 'border-[#DFC97B] bg-[#FAF2CE]/80 text-[#3E4C30]'
+                    }`}
                   >
-                    HOW MANY OF YOUR {maxSeats} RESERVED {maxSeats === 1 ? 'SEAT' : 'SEATS'} WILL
-                    ATTEND?
-                  </label>
-                  <select
-                    id="rb-rsvp-seat-count"
-                    data-testid="rb-rsvp-seat-count"
-                    value={selectedSeats}
-                    onChange={(event) => setSelectedSeats(Number(event.target.value))}
-                    className="w-full rounded-xl border border-[#E0D6B8] bg-[#F5F0E0] px-4 py-3 text-sm text-[#2F3A26] focus:border-[#C2A65A] focus:outline-none focus:ring-2 focus:ring-[#C2A65A]/30"
-                  >
-                    {Array.from({ length: maxSeats }, (_, idx) => maxSeats - idx).map((count) => (
-                      <option key={count} value={count}>
-                        {getSeatOptionLabel(count, maxSeats)}
-                      </option>
-                    ))}
-                  </select>
+                    {totalAttendingSelected} of {maxSeats}{' '}
+                    {maxSeats === 1 ? 'Seat' : 'Seats'} Attending
+                  </span>
                 </div>
 
-                {/* Guest Full Name Fields */}
-                {Array.from({ length: selectedSeats }, (_, idx) => (
-                  <div key={idx} className="space-y-1.5">
+                {/* Read-only Guest Cards with Per-Individual Attendance Toggle */}
+                <div className="space-y-3">
+                  {household.guests.map((guest) => {
+                    const memberStatus = guestStatusMap[guest.id] ?? 'declined';
+                    const isAttending = memberStatus === 'attending';
+                    const fullName = `${guest.firstName} ${guest.lastName}`.trim();
+
+                    return (
+                      <div
+                        key={guest.id}
+                        data-testid={`rb-rsvp-guest-card-${guest.id}`}
+                        className="space-y-3 rounded-2xl border border-[#E2D8BC] bg-[#F7F3E7]/85 p-4 transition-colors"
+                      >
+                        {/* Read-Only Guest Name (editing not allowed) */}
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span
+                              data-testid={`rb-rsvp-guest-name-${guest.id}`}
+                              className="text-lg font-medium text-[#2F3A26]"
+                              style={{
+                                fontFamily:
+                                  "Garamond, 'Baskerville Old Face', 'Palatino Linotype', Georgia, serif",
+                              }}
+                            >
+                              {fullName}
+                            </span>
+                            {guest.isChild ? (
+                              <span className="rounded-full border border-[#DDD3B5] bg-[#FBF9F2] px-2 py-0.5 text-[9px] font-semibold tracking-[0.14em] uppercase text-[#6E7663]">
+                                Child
+                              </span>
+                            ) : null}
+                          </div>
+                        </div>
+
+                        {/* Individual 2-Card Attendance Toggle */}
+                        <div
+                          className="grid grid-cols-2 gap-2.5"
+                          role="group"
+                          aria-label={`Attendance for ${fullName}`}
+                        >
+                          <button
+                            type="button"
+                            data-testid={`rb-rsvp-guest-attending-${guest.id}`}
+                            aria-pressed={isAttending}
+                            onClick={() =>
+                              setGuestStatusMap((prev) => ({
+                                ...prev,
+                                [guest.id]: 'attending',
+                              }))
+                            }
+                            className="cursor-pointer rounded-xl border px-3 py-2.5 text-center transition-all"
+                            style={
+                              isAttending
+                                ? {
+                                    backgroundColor: '#FAF2CE',
+                                    borderColor: '#D4BE6A',
+                                    boxShadow: '0 4px 12px -6px rgba(194, 166, 90, 0.45)',
+                                  }
+                                : {
+                                    backgroundColor: '#FBF9F2',
+                                    borderColor: '#E4DABF',
+                                  }
+                            }
+                          >
+                            <span
+                              className="inline-flex items-center justify-center gap-1 text-sm font-medium text-[#2F3A26] sm:text-base"
+                              style={{
+                                fontFamily:
+                                  "Garamond, 'Baskerville Old Face', 'Palatino Linotype', Georgia, serif",
+                              }}
+                            >
+                              {isAttending ? (
+                                <Check className="size-3.5 text-[#3E4C30]" aria-hidden="true" />
+                              ) : null}
+                              <span>Joyfully Accepts</span>
+                            </span>
+                            <span className="mt-0.5 block text-[9px] font-semibold tracking-[0.16em] uppercase text-[#7A826F]">
+                              WILL ATTEND
+                            </span>
+                          </button>
+
+                          <button
+                            type="button"
+                            data-testid={`rb-rsvp-guest-declined-${guest.id}`}
+                            aria-pressed={!isAttending}
+                            onClick={() =>
+                              setGuestStatusMap((prev) => ({
+                                ...prev,
+                                [guest.id]: 'declined',
+                              }))
+                            }
+                            className="cursor-pointer rounded-xl border px-3 py-2.5 text-center transition-all"
+                            style={
+                              !isAttending
+                                ? {
+                                    backgroundColor: '#EDE8D8',
+                                    borderColor: '#A9B29D',
+                                    boxShadow: '0 4px 12px -6px rgba(62, 76, 48, 0.25)',
+                                  }
+                                : {
+                                    backgroundColor: '#FBF9F2',
+                                    borderColor: '#E4DABF',
+                                  }
+                            }
+                          >
+                            <span
+                              className="inline-flex items-center justify-center gap-1 text-sm font-medium text-[#2F3A26] sm:text-base"
+                              style={{
+                                fontFamily:
+                                  "Garamond, 'Baskerville Old Face', 'Palatino Linotype', Georgia, serif",
+                              }}
+                            >
+                              {!isAttending ? (
+                                <Check className="size-3.5 text-[#5C6650]" aria-hidden="true" />
+                              ) : null}
+                              <span>Regretfully Declines</span>
+                            </span>
+                            <span className="mt-0.5 block text-[9px] font-semibold tracking-[0.16em] uppercase text-[#7A826F]">
+                              UNABLE TO ATTEND
+                            </span>
+                          </button>
+                        </div>
+
+                        {/* Optional Per-Guest Dietary Notes when attending */}
+                        {isAttending && rsvp.showDietaryNotes ? (
+                          <input
+                            type="text"
+                            data-testid={`rb-rsvp-guest-dietary-${guest.id}`}
+                            aria-label={`Dietary notes for ${fullName}`}
+                            value={guestDietaryMap[guest.id] ?? ''}
+                            onChange={(event) =>
+                              setGuestDietaryMap((prev) => ({
+                                ...prev,
+                                [guest.id]: event.target.value,
+                              }))
+                            }
+                            placeholder="Dietary restrictions or allergies (optional)"
+                            maxLength={300}
+                            className="w-full rounded-xl border border-[#E6DDC4] bg-[#FBF9F2] px-3.5 py-2 text-xs text-[#2F3A26] placeholder:text-[#969D8B] focus:border-[#C2A65A] focus:outline-none"
+                          />
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Optional Plus-One Seat Selector when enabled by organizer */}
+                {rsvp.allowPlusOnes && namedAttendingCount > 0 && maxAdditionalPlusOnes > 0 ? (
+                  <div className="space-y-1.5 pt-1">
                     <label
-                      htmlFor={`rb-rsvp-guest-name-${idx}`}
+                      htmlFor="rb-rsvp-plus-ones"
                       className="block text-[10px] font-semibold tracking-[0.16em] uppercase text-[#3E4C30]"
                     >
-                      {getGuestSlotLabel(idx)} <span className="text-[#B5974B]">*</span>
+                      ADDITIONAL PLUS-ONE GUESTS
                     </label>
-                    <input
-                      id={`rb-rsvp-guest-name-${idx}`}
-                      data-testid={`rb-rsvp-guest-name-${idx}`}
-                      type="text"
-                      required
-                      value={guestNames[idx] ?? ''}
-                      onChange={(event) => {
-                        const next = [...guestNames];
-                        next[idx] = event.target.value;
-                        setGuestNames(next);
-                      }}
-                      placeholder={
-                        idx === 0 ? 'Enter your full name' : "Enter your companion's name"
-                      }
-                      maxLength={120}
-                      className="w-full rounded-xl border border-[#E0D6B8] bg-[#F5F0E0] px-4 py-3 text-sm text-[#2F3A26] placeholder:text-[#969D8B] focus:border-[#C2A65A] focus:outline-none focus:ring-2 focus:ring-[#C2A65A]/30"
-                    />
-
-                    {rsvp.showDietaryNotes ? (
-                      <input
-                        type="text"
-                        aria-label={`Dietary notes for guest ${idx + 1}`}
-                        value={guestDietary[idx] ?? ''}
-                        onChange={(event) => {
-                          const next = [...guestDietary];
-                          next[idx] = event.target.value;
-                          setGuestDietary(next);
-                        }}
-                        placeholder="Dietary restrictions or allergies (optional)"
-                        maxLength={300}
-                        className="w-full rounded-xl border border-[#E6DDC4] bg-[#F8F5EB] px-3.5 py-2 text-xs text-[#2F3A26] placeholder:text-[#969D8B] focus:border-[#C2A65A] focus:outline-none"
-                      />
-                    ) : null}
+                    <select
+                      id="rb-rsvp-plus-ones"
+                      data-testid="rb-rsvp-plus-ones"
+                      value={effectiveAdditionalGuests}
+                      onChange={(event) => setAdditionalGuestsCount(Number(event.target.value))}
+                      className="w-full rounded-xl border border-[#E0D6B8] bg-[#F5F0E0] px-4 py-3 text-sm text-[#2F3A26] focus:border-[#C2A65A] focus:outline-none focus:ring-2 focus:ring-[#C2A65A]/30"
+                    >
+                      {Array.from({ length: maxAdditionalPlusOnes + 1 }, (_, count) => count).map(
+                        (count) => (
+                          <option key={count} value={count}>
+                            {count === 0
+                              ? 'No additional guests'
+                              : `${count} additional ${count === 1 ? 'guest' : 'guests'}`}
+                          </option>
+                        ),
+                      )}
+                    </select>
                   </div>
-                ))}
+                ) : null}
+              </div>
+            ) : (
+              /* Fallback when a household has 0 named guests */
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    data-testid="rsvp-overall-attending-button"
+                    onClick={() => setFallbackOverallStatus('attending')}
+                    className="cursor-pointer rounded-2xl border px-3 py-4 text-center transition-all"
+                    style={
+                      fallbackOverallStatus === 'attending'
+                        ? {
+                            backgroundColor: '#FAF2CE',
+                            borderColor: '#D4BE6A',
+                            boxShadow: '0 4px 12px -6px rgba(194, 166, 90, 0.45)',
+                          }
+                        : {
+                            backgroundColor: '#F7F3E7',
+                            borderColor: '#E4DABF',
+                          }
+                    }
+                  >
+                    <span
+                      className="block text-base font-medium text-[#2F3A26] sm:text-lg"
+                      style={{
+                        fontFamily:
+                          "Garamond, 'Baskerville Old Face', 'Palatino Linotype', Georgia, serif",
+                      }}
+                    >
+                      Joyfully Accepts
+                    </span>
+                    <span className="mt-0.5 block text-[9px] font-semibold tracking-[0.18em] uppercase text-[#7A826F] sm:text-[10px]">
+                      WE&rsquo;LL BE THERE!
+                    </span>
+                  </button>
 
-                {/* Custom Organizer Questions */}
+                  <button
+                    type="button"
+                    data-testid="rsvp-overall-declined-button"
+                    onClick={() => setFallbackOverallStatus('declined')}
+                    className="cursor-pointer rounded-2xl border px-3 py-4 text-center transition-all"
+                    style={
+                      fallbackOverallStatus === 'declined'
+                        ? {
+                            backgroundColor: '#EDE8D8',
+                            borderColor: '#A9B29D',
+                            boxShadow: '0 4px 12px -6px rgba(62, 76, 48, 0.25)',
+                          }
+                        : {
+                            backgroundColor: '#F7F3E7',
+                            borderColor: '#E4DABF',
+                          }
+                    }
+                  >
+                    <span
+                      className="block text-base font-medium text-[#2F3A26] sm:text-lg"
+                      style={{
+                        fontFamily:
+                          "Garamond, 'Baskerville Old Face', 'Palatino Linotype', Georgia, serif",
+                      }}
+                    >
+                      Regretfully Declines
+                    </span>
+                    <span className="mt-0.5 block text-[9px] font-semibold tracking-[0.18em] uppercase text-[#7A826F] sm:text-[10px]">
+                      SENDING WARM WISHES
+                    </span>
+                  </button>
+                </div>
+
+                {fallbackOverallStatus === 'attending' ? (
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="rb-rsvp-seat-count"
+                      className="block text-[10px] font-semibold tracking-[0.16em] uppercase text-[#3E4C30]"
+                    >
+                      HOW MANY OF YOUR {maxSeats} RESERVED {maxSeats === 1 ? 'SEAT' : 'SEATS'} WILL
+                      ATTEND?
+                    </label>
+                    <select
+                      id="rb-rsvp-seat-count"
+                      data-testid="rb-rsvp-seat-count"
+                      value={fallbackSelectedSeats}
+                      onChange={(event) => setFallbackSelectedSeats(Number(event.target.value))}
+                      className="w-full rounded-xl border border-[#E0D6B8] bg-[#F5F0E0] px-4 py-3 text-sm text-[#2F3A26] focus:border-[#C2A65A] focus:outline-none focus:ring-2 focus:ring-[#C2A65A]/30"
+                    >
+                      {Array.from({ length: maxSeats }, (_, idx) => maxSeats - idx).map((count) => (
+                        <option key={count} value={count}>
+                          {getSeatOptionLabel(count, maxSeats)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ) : null}
+              </div>
+            )}
+
+            {/* Custom Organizer Questions (shown when at least one guest is attending) */}
+            {derivedOverallStatus === 'attending' && rsvp.questions.length > 0 ? (
+              <div className="space-y-4">
                 {rsvp.questions.map((question) => (
                   <div key={question.id} className="space-y-1.5">
                     <label
@@ -521,6 +752,22 @@ export function RoyalBotanicalRsvpDialog({
                             {opt}
                           </option>
                         ))}
+                      </select>
+                    ) : question.questionType === 'boolean' ? (
+                      <select
+                        id={`rb-rsvp-question-${question.id}`}
+                        value={answersMap[question.id] ?? ''}
+                        onChange={(event) =>
+                          setAnswersMap((prev) => ({
+                            ...prev,
+                            [question.id]: event.target.value,
+                          }))
+                        }
+                        className="w-full rounded-xl border border-[#E0D6B8] bg-[#F5F0E0] px-4 py-3 text-sm text-[#2F3A26] focus:border-[#C2A65A] focus:outline-none focus:ring-2 focus:ring-[#C2A65A]/30"
+                      >
+                        <option value="">Select Yes or No…</option>
+                        <option value="yes">Yes</option>
+                        <option value="no">No</option>
                       </select>
                     ) : (
                       <input
@@ -555,7 +802,7 @@ export function RoyalBotanicalRsvpDialog({
                 id="rb-rsvp-wishes"
                 data-testid="rb-rsvp-wishes"
                 rows={3}
-                maxLength={800}
+                maxLength={500}
                 value={wishesNote}
                 onChange={(event) => setWishesNote(event.target.value)}
                 placeholder="Leave a blessing or song request…"
