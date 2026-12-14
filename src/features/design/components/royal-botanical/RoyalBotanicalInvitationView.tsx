@@ -1140,10 +1140,14 @@ export function RoyalBotanicalInvitationView({
     i += 1;
   }
 
+  const hasBackgroundMedia = Boolean(resolvedTheme.backgroundImageUrl);
+
   return (
     <div
       data-testid="royal-botanical-letter-view"
-      className="rb-letter-reveal relative flex min-h-full w-full flex-col bg-[#F5F0E3] text-[#2F3A26]"
+      className={`rb-letter-reveal relative flex min-h-full w-full flex-col text-[#2F3A26] ${
+        hasBackgroundMedia ? 'bg-transparent' : 'bg-[#F5F0E3]'
+      }`}
     >
       {/* Gentle falling butter-yellow & ivory tulip petals */}
       <RoyalBotanicalFallingPetals fixed={!isMobileFrame} />

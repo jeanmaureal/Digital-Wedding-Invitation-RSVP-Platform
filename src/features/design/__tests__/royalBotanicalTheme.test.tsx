@@ -126,4 +126,33 @@ describe('Royal Botanical Envelope Theme (<InvitationRenderer />)', () => {
       'closed',
     );
   });
+
+  it('keeps envelope and letter containers transparent when background media is configured so the background image or video is visible', () => {
+    const baseDoc = buildRoyalBotanicalDoc();
+    const docWithBg = {
+      ...baseDoc,
+      theme: {
+        ...baseDoc.theme,
+        tokenOverrides: {
+          ...baseDoc.theme.tokenOverrides,
+          backgroundImageUrl: 'https://example.supabase.co/storage/v1/object/public/wedding-assets/bg.jpg',
+        },
+      },
+    };
+
+    const { unmount } = render(
+      <InvitationRenderer document={docWithBg} viewportMode="desktop" backdropMode="page" />,
+    );
+
+    expect(screen.getByTestId('invitation-background-image')).toBeInTheDocument();
+    expect(screen.getByTestId('royal-botanical-envelope-stage')).toHaveClass('bg-transparent');
+    expect(screen.getByTestId('royal-botanical-envelope-stage')).not.toHaveClass(
+      'rb-envelope-backdrop',
+    );
+    unmount();
+
+    render(<InvitationRenderer document={docWithBg} viewportMode="desktop" backdropMode="frame" />);
+    expect(screen.getByTestId('royal-botanical-letter-view')).toHaveClass('bg-transparent');
+    expect(screen.getByTestId('royal-botanical-letter-view')).not.toHaveClass('bg-[#F5F0E3]');
+  });
 });

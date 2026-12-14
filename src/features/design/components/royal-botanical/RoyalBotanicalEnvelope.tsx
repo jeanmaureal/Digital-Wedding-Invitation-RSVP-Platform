@@ -21,6 +21,7 @@ export interface RoyalBotanicalEnvelopeProps {
   readonly displayDateLabel?: string | undefined;
   readonly household?: RoyalBotanicalHouseholdContext | undefined;
   readonly isFullPage?: boolean | undefined;
+  readonly hasBackgroundMedia?: boolean | undefined;
   readonly onOpened: () => void;
 }
 
@@ -32,6 +33,7 @@ export function RoyalBotanicalEnvelope({
   displayDateLabel,
   household,
   isFullPage = true,
+  hasBackgroundMedia = false,
   onOpened,
 }: RoyalBotanicalEnvelopeProps): JSX.Element {
   const [phase, setPhase] = useState<EnvelopePhase>('closed');
@@ -99,7 +101,9 @@ export function RoyalBotanicalEnvelope({
     <div
       data-testid="royal-botanical-envelope-stage"
       data-envelope-phase={phase}
-      className={`rb-envelope-backdrop relative flex w-full flex-col items-center justify-center overflow-hidden px-4 py-12 sm:px-8 ${
+      className={`${
+        hasBackgroundMedia ? 'bg-transparent' : 'rb-envelope-backdrop'
+      } relative flex w-full flex-col items-center justify-center overflow-hidden px-4 py-12 sm:px-8 ${
         isFullPage ? 'min-h-screen' : 'min-h-[640px] rounded-xl'
       } ${isZooming ? 'rb-stage-zooming' : ''}`}
     >

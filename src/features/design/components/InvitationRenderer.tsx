@@ -370,6 +370,7 @@ export function InvitationRenderer({
           }
           household={household}
           isFullPage={isPageBackdrop}
+          hasBackgroundMedia={hasBackgroundMedia}
           onOpened={handleOpenEnvelope}
         />
       ) : activeView === 'story' && storySection && storySection.sectionType === 'our_story' ? (
