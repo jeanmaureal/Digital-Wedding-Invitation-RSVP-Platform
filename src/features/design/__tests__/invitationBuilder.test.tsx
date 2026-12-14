@@ -580,4 +580,36 @@ describe('WeddingInvitationBuilder — Live Preview, Editors, Tokens, Reordering
     expect(screen.getByTestId('venue-ceremony-card')).toBeInTheDocument();
     expect(screen.getByTestId('venue-reception-card')).toHaveTextContent('Grand Pavilion');
   });
+
+  it('toggles full-screen desktop preview on and off via button, Escape key, and hides toggle in mobile viewport', async () => {
+    const user = userEvent.setup();
+    renderBuilder({ debounceMs: 40 });
+
+    const fullScreenButton = screen.getByTestId('builder-preview-fullscreen-button');
+    expect(fullScreenButton).toHaveTextContent('Full Screen');
+    expect(screen.queryByTestId('builder-desktop-fullscreen-preview')).not.toBeInTheDocument();
+
+    // Open full-screen desktop preview
+    await user.click(fullScreenButton);
+    expect(screen.getByTestId('builder-desktop-fullscreen-preview')).toBeInTheDocument();
+    expect(screen.getByTestId('invitation-renderer')).toBeInTheDocument();
+
+    // Close via Exit Full Screen button
+    await user.click(screen.getByTestId('builder-exit-fullscreen-button'));
+    expect(screen.queryByTestId('builder-desktop-fullscreen-preview')).not.toBeInTheDocument();
+
+    // Open again and close via Escape key
+    await user.click(screen.getByTestId('builder-preview-fullscreen-button'));
+    expect(screen.getByTestId('builder-desktop-fullscreen-preview')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByTestId('builder-desktop-fullscreen-preview')).not.toBeInTheDocument();
+
+    // Switching to Mobile hides the desktop Full Screen toggle
+    await user.click(screen.getByTestId('builder-viewport-mobile-button'));
+    expect(screen.queryByTestId('builder-preview-fullscreen-button')).not.toBeInTheDocument();
+
+    // Switching back to Desktop restores it
+    await user.click(screen.getByTestId('builder-viewport-desktop-button'));
+    expect(screen.getByTestId('builder-preview-fullscreen-button')).toBeInTheDocument();
+  });
 });

@@ -1,6 +1,15 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Monitor, Palette, PencilRuler, RefreshCw, Smartphone } from 'lucide-react';
-import { type JSX, useState } from 'react';
+import {
+  Check,
+  Maximize2,
+  Minimize2,
+  Monitor,
+  Palette,
+  PencilRuler,
+  RefreshCw,
+  Smartphone,
+} from 'lucide-react';
+import { type JSX, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -48,9 +57,32 @@ export function WeddingDesignPreviewCard({
   const canEdit = canCreateOrEditWedding(callerRole);
 
   const [viewportMode, setViewportMode] = useState<InvitationViewportMode>('desktop');
+  const [isDesktopFullScreen, setIsDesktopFullScreen] = useState(false);
   const [pendingPreset, setPendingPreset] = useState<WeddingThemePresetId | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [savedThemeName, setSavedThemeName] = useState<string | null>(null);
+
+  const isFullScreenActive = isDesktopFullScreen && viewportMode === 'desktop';
+
+  useEffect(() => {
+    if (!isFullScreenActive) {
+      return;
+    }
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    function handleKeyDown(event: KeyboardEvent): void {
+      if (event.key === 'Escape') {
+        setIsDesktopFullScreen(false);
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isFullScreenActive]);
 
   const weddingMetadata: InvitationWeddingMetadata = {
     title: wedding.title,
@@ -157,13 +189,35 @@ export function WeddingDesignPreviewCard({
               size="sm"
               variant={viewportMode === 'mobile' ? 'default' : 'ghost'}
               className="h-7 px-2.5 text-xs"
-              onClick={() => setViewportMode('mobile')}
+              onClick={() => {
+                setViewportMode('mobile');
+                setIsDesktopFullScreen(false);
+              }}
               data-testid="preview-viewport-mobile-button"
             >
               <Smartphone className="size-3.5" aria-hidden="true" />
               Mobile
             </Button>
           </div>
+
+          {viewportMode === 'desktop' && designQuery.data ? (
+            <Button
+              type="button"
+              size="sm"
+              variant={isFullScreenActive ? 'default' : 'outline'}
+              className="h-8 px-2.5 text-xs"
+              data-testid="preview-fullscreen-button"
+              aria-pressed={isFullScreenActive}
+              onClick={() => setIsDesktopFullScreen((prev) => !prev)}
+            >
+              {isFullScreenActive ? (
+                <Minimize2 className="size-3.5" aria-hidden="true" />
+              ) : (
+                <Maximize2 className="size-3.5" aria-hidden="true" />
+              )}
+              {isFullScreenActive ? 'Exit Full Screen' : 'Full Screen'}
+            </Button>
+          ) : null}
         </div>
       </CardHeader>
 
@@ -306,14 +360,72 @@ export function WeddingDesignPreviewCard({
             </div>
 
             <div className="bg-muted/30 rounded-xl border p-3 sm:p-6">
-              <InvitationRenderer
-                document={{
-                  ...designQuery.data,
-                  wedding: weddingMetadata,
-                }}
-                viewportMode={viewportMode}
-              />
+              {!isFullScreenActive ? (
+                <InvitationRenderer
+                  document={{
+                    ...designQuery.data,
+                    wedding: weddingMetadata,
+                  }}
+                  viewportMode={viewportMode}
+                />
+              ) : (
+                <div className="text-muted-foreground flex min-h-[260px] flex-col items-center justify-center gap-3 text-center text-sm">
+                  <p>Desktop preview is open in full screen.</p>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setIsDesktopFullScreen(false)}
+                  >
+                    <Minimize2 className="size-3.5" aria-hidden="true" />
+                    Exit Full Screen
+                  </Button>
+                </div>
+              )}
             </div>
+
+            {isFullScreenActive ? (
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-label="Full screen desktop preview"
+                data-testid="design-desktop-fullscreen-preview"
+                className="bg-background fixed inset-0 z-50 flex flex-col"
+              >
+                <div className="bg-background/95 flex flex-wrap items-center justify-between gap-3 border-b px-4 py-2.5 backdrop-blur-sm sm:px-6">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant="secondary" className="gap-1.5 text-xs">
+                      <Monitor className="size-3.5" aria-hidden="true" />
+                      Desktop Full-Screen Preview
+                    </Badge>
+                    <span className="text-sm font-medium">{wedding.title}</span>
+                  </div>
+
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="h-8 px-3 text-xs"
+                    data-testid="preview-exit-fullscreen-button"
+                    onClick={() => setIsDesktopFullScreen(false)}
+                  >
+                    <Minimize2 className="size-3.5" aria-hidden="true" />
+                    Exit Full Screen
+                  </Button>
+                </div>
+
+                <div className="flex-1 overflow-y-auto">
+                  <InvitationRenderer
+                    document={{
+                      ...designQuery.data,
+                      wedding: weddingMetadata,
+                    }}
+                    viewportMode="desktop"
+                    backdropMode="page"
+                  />
+                </div>
+              </div>
+            ) : null}
           </div>
         ) : null}
       </CardContent>

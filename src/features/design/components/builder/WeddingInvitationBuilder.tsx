@@ -5,13 +5,15 @@ import {
   Eye,
   Layers,
   Loader2,
+  Maximize2,
+  Minimize2,
   Monitor,
   Palette,
   Save,
   Send,
   Smartphone,
 } from 'lucide-react';
-import { type JSX, useCallback, useState } from 'react';
+import { type JSX, useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -119,9 +121,32 @@ export function WeddingInvitationBuilder({
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>('sections');
   const [mobilePane, setMobilePane] = useState<MobileWorkspacePane>('editor');
   const [viewportMode, setViewportMode] = useState<InvitationViewportMode>('desktop');
+  const [isDesktopFullScreen, setIsDesktopFullScreen] = useState(false);
   const [selectedSectionId, setSelectedSectionId] = useState<string>(
     () => sortedSections[0]?.id ?? '',
   );
+
+  const isFullScreenActive = isDesktopFullScreen && viewportMode === 'desktop';
+
+  useEffect(() => {
+    if (!isFullScreenActive) {
+      return;
+    }
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    function handleKeyDown(event: KeyboardEvent): void {
+      if (event.key === 'Escape') {
+        setIsDesktopFullScreen(false);
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isFullScreenActive]);
 
   const activeSection =
     sortedSections.find((sec) => sec.id === selectedSectionId) ?? sortedSections[0];
@@ -328,12 +353,34 @@ export function WeddingInvitationBuilder({
               variant={viewportMode === 'mobile' ? 'default' : 'ghost'}
               className="h-7 px-2.5 text-xs"
               data-testid="builder-viewport-mobile-button"
-              onClick={() => setViewportMode('mobile')}
+              onClick={() => {
+                setViewportMode('mobile');
+                setIsDesktopFullScreen(false);
+              }}
             >
               <Smartphone className="size-3.5" aria-hidden="true" />
               Mobile
             </Button>
           </div>
+
+          {viewportMode === 'desktop' ? (
+            <Button
+              type="button"
+              size="sm"
+              variant={isFullScreenActive ? 'default' : 'outline'}
+              className="h-8 px-2.5 text-xs"
+              data-testid="builder-preview-fullscreen-button"
+              aria-pressed={isFullScreenActive}
+              onClick={() => setIsDesktopFullScreen((prev) => !prev)}
+            >
+              {isFullScreenActive ? (
+                <Minimize2 className="size-3.5" aria-hidden="true" />
+              ) : (
+                <Maximize2 className="size-3.5" aria-hidden="true" />
+              )}
+              {isFullScreenActive ? 'Exit Full Screen' : 'Full Screen'}
+            </Button>
+          ) : null}
         </div>
       </div>
 
@@ -504,10 +551,81 @@ export function WeddingInvitationBuilder({
           }`}
         >
           <div className="bg-muted/30 rounded-xl border p-3 sm:p-5">
-            <InvitationRenderer document={draftDocument} viewportMode={viewportMode} />
+            {!isFullScreenActive ? (
+              <InvitationRenderer document={draftDocument} viewportMode={viewportMode} />
+            ) : (
+              <div className="text-muted-foreground flex min-h-[320px] flex-col items-center justify-center gap-3 text-center text-sm">
+                <p>Desktop preview is open in full screen.</p>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setIsDesktopFullScreen(false)}
+                >
+                  <Minimize2 className="size-3.5" aria-hidden="true" />
+                  Exit Full Screen
+                </Button>
+              </div>
+            )}
           </div>
         </div>
       </div>
+
+      {/* Full-Screen Desktop Preview Overlay */}
+      {isFullScreenActive ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Full screen desktop preview"
+          data-testid="builder-desktop-fullscreen-preview"
+          className="bg-background fixed inset-0 z-50 flex flex-col"
+        >
+          <div className="bg-background/95 flex flex-wrap items-center justify-between gap-3 border-b px-4 py-2.5 backdrop-blur-sm sm:px-6">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="secondary" className="gap-1.5 text-xs">
+                <Monitor className="size-3.5" aria-hidden="true" />
+                Desktop Full-Screen Preview
+              </Badge>
+              <span className="text-sm font-medium">{wedding.title}</span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="h-8 px-2.5 text-xs"
+                onClick={() => {
+                  setViewportMode('mobile');
+                  setIsDesktopFullScreen(false);
+                }}
+              >
+                <Smartphone className="size-3.5" aria-hidden="true" />
+                Switch to Mobile
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-8 px-3 text-xs"
+                data-testid="builder-exit-fullscreen-button"
+                onClick={() => setIsDesktopFullScreen(false)}
+              >
+                <Minimize2 className="size-3.5" aria-hidden="true" />
+                Exit Full Screen
+              </Button>
+            </div>
+          </div>
+
+          <div className="flex-1 overflow-y-auto">
+            <InvitationRenderer
+              document={draftDocument}
+              viewportMode="desktop"
+              backdropMode="page"
+            />
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
