@@ -416,6 +416,13 @@ export const accommodationItemSchema = z.strictObject({
   bookingUrl: nullableHttpsUrlSchema,
 });
 
+export const venueImageSchema = z.strictObject({
+  id: safeLineString(1, 64, 'Venue image ID'),
+  url: httpsUrlSchema,
+  alt: safeOptionalLineString(120, 'Venue image caption'),
+});
+export type VenueImage = z.output<typeof venueImageSchema>;
+
 export const venueTravelSectionContentSchema = z.strictObject({
   heading: safeLineString(1, 80, 'Venue heading'),
   sameLocation: z.boolean().optional(),
@@ -425,6 +432,7 @@ export const venueTravelSectionContentSchema = z.strictObject({
   receptionAddress: safeOptionalLineString(160, 'Reception address'),
   directionsNote: safeMultilineString(0, 600, 'Directions note'),
   mapUrl: nullableHttpsUrlSchema,
+  images: z.array(venueImageSchema).max(6).optional(),
   accommodations: z.array(accommodationItemSchema).max(4),
   style: sectionStyleOverridesSchema.optional(),
 });

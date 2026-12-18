@@ -11,6 +11,8 @@ export interface IssuedInvitationQrCardProps {
   readonly householdName: string;
   readonly rawToken: string;
   readonly expiresAt: string | null;
+  readonly isSavedLocally?: boolean | undefined;
+  readonly isReopened?: boolean | undefined;
   readonly onDismiss: () => void;
 }
 
@@ -27,6 +29,8 @@ export function IssuedInvitationQrCard({
   householdName,
   rawToken,
   expiresAt,
+  isSavedLocally = false,
+  isReopened = false,
   onDismiss,
 }: IssuedInvitationQrCardProps): JSX.Element {
   const [copied, setCopied] = useState(false);
@@ -73,7 +77,7 @@ export function IssuedInvitationQrCard({
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="secondary" className="gap-1.5">
                 <ShieldCheck className="size-3.5" aria-hidden="true" />
-                One-Time Hashed Link Issued
+                {isReopened ? 'Saved Link (This Browser)' : 'One-Time Hashed Link Issued'}
               </Badge>
               {expiresAt ? (
                 <Badge variant="outline">
@@ -87,9 +91,9 @@ export function IssuedInvitationQrCard({
               Personal Invitation Link &amp; QR for {householdName}
             </CardTitle>
             <CardDescription>
-              Copy this link or download the printable QR code now. For guest privacy, PostgreSQL
-              stores only a SHA-256 hash — this raw link will not be shown again once dismissed,
-              though you can rotate a new link anytime.
+              {isSavedLocally
+                ? 'Copy this link or download the printable QR code. For guest privacy, PostgreSQL stores only a SHA-256 hash — a copy of this link is saved only on this browser so you can review or re-share it later on this device.'
+                : 'Copy this link or download the printable QR code now. For guest privacy, PostgreSQL stores only a SHA-256 hash — this raw link will not be shown again once dismissed, though you can rotate a new link anytime.'}
             </CardDescription>
           </div>
           <Button

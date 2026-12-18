@@ -8,10 +8,7 @@ export function PearlTrio({
   readonly className?: string;
 }): JSX.Element {
   return (
-    <div
-      aria-hidden="true"
-      className={`flex items-center justify-center gap-3 ${className}`}
-    >
+    <div aria-hidden="true" className={`flex items-center justify-center gap-3 ${className}`}>
       {withLines ? (
         <span
           className="h-px w-12"
@@ -217,7 +214,11 @@ export function CornerTulipBranch({
  * Bouquet of 3 butter-yellow & ivory tulips with gold-outlined olive stems & pearls
  * pinned on the bottom-left face of the olive envelope.
  */
-export function EnvelopeTulipBouquet({ className = '' }: { readonly className?: string }): JSX.Element {
+export function EnvelopeTulipBouquet({
+  className = '',
+}: {
+  readonly className?: string;
+}): JSX.Element {
   return (
     <svg
       aria-hidden="true"
@@ -244,9 +245,24 @@ export function EnvelopeTulipBouquet({ className = '' }: { readonly className?: 
       </defs>
 
       {/* Stems — each ends cleanly at the centered base of its tulip */}
-      <path d="M32 128 C 28 96, 26 68, 24 40" stroke="#C5AC62" strokeWidth="1.6" strokeLinecap="round" />
-      <path d="M32 128 C 45 96, 58 68, 70 42" stroke="#C5AC62" strokeWidth="1.6" strokeLinecap="round" />
-      <path d="M32 128 C 56 108, 78 92, 96 74" stroke="#C5AC62" strokeWidth="1.6" strokeLinecap="round" />
+      <path
+        d="M32 128 C 28 96, 26 68, 24 40"
+        stroke="#C5AC62"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+      <path
+        d="M32 128 C 45 96, 58 68, 70 42"
+        stroke="#C5AC62"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+      <path
+        d="M32 128 C 56 108, 78 92, 96 74"
+        stroke="#C5AC62"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
 
       {/* Olive-sage leaves with subtle gold outline */}
       <path
@@ -295,7 +311,11 @@ export function EnvelopeTulipBouquet({ className = '' }: { readonly className?: 
  * Dark olive ribbon bow with dangling gold chain holding pearl -> gold heart -> pearl -> gold star
  * pinned on the top-right corner of the olive envelope.
  */
-export function EnvelopePearlCharm({ className = '' }: { readonly className?: string }): JSX.Element {
+export function EnvelopePearlCharm({
+  className = '',
+}: {
+  readonly className?: string;
+}): JSX.Element {
   return (
     <svg
       aria-hidden="true"
@@ -324,9 +344,28 @@ export function EnvelopePearlCharm({ className = '' }: { readonly className?: st
         stroke="#222C18"
         strokeWidth="1.15"
       />
-      <path d="M30 22 L 21 39 L 27.5 36.5 L 32 24 Z" fill="#3D4D2E" stroke="#222C18" strokeWidth="0.7" />
-      <path d="M34 22 L 43 39 L 36.5 36.5 L 32 24 Z" fill="#3D4D2E" stroke="#222C18" strokeWidth="0.7" />
-      <rect x="27.5" y="14.5" width="9" height="9" rx="3.2" fill="#596C44" stroke="#D5BC72" strokeWidth="1" />
+      <path
+        d="M30 22 L 21 39 L 27.5 36.5 L 32 24 Z"
+        fill="#3D4D2E"
+        stroke="#222C18"
+        strokeWidth="0.7"
+      />
+      <path
+        d="M34 22 L 43 39 L 36.5 36.5 L 32 24 Z"
+        fill="#3D4D2E"
+        stroke="#222C18"
+        strokeWidth="0.7"
+      />
+      <rect
+        x="27.5"
+        y="14.5"
+        width="9"
+        height="9"
+        rx="3.2"
+        fill="#596C44"
+        stroke="#D5BC72"
+        strokeWidth="1"
+      />
 
       {/* Vertical gold thread */}
       <line x1="32" y1="24" x2="32" y2="112" stroke="#D5BC72" strokeWidth="1" />
@@ -452,9 +491,28 @@ export function WaxSealMonogram({
           stroke="#232E19"
           strokeWidth="1.15"
         />
-        <path d="M31 14 L 21 30 L 27.5 27.5 L 33.5 16 Z" fill="#3D4C2D" stroke="#232E19" strokeWidth="0.8" />
-        <path d="M37 14 L 47 30 L 40.5 27.5 L 34.5 16 Z" fill="#3D4C2D" stroke="#232E19" strokeWidth="0.8" />
-        <rect x="30.5" y="9" width="7" height="7" rx="2.5" fill="#5D7148" stroke="#D5BC72" strokeWidth="0.9" />
+        <path
+          d="M31 14 L 21 30 L 27.5 27.5 L 33.5 16 Z"
+          fill="#3D4C2D"
+          stroke="#232E19"
+          strokeWidth="0.8"
+        />
+        <path
+          d="M37 14 L 47 30 L 40.5 27.5 L 34.5 16 Z"
+          fill="#3D4C2D"
+          stroke="#232E19"
+          strokeWidth="0.8"
+        />
+        <rect
+          x="30.5"
+          y="9"
+          width="7"
+          height="7"
+          rx="2.5"
+          fill="#5D7148"
+          stroke="#D5BC72"
+          strokeWidth="0.9"
+        />
       </svg>
     </div>
   );
@@ -472,32 +530,266 @@ interface BotanicalPetalParticle {
 }
 
 const ROYAL_BOTANICAL_PETALS: readonly BotanicalPetalParticle[] = [
-  { leftPercent: 3, topPercent: -10, sizePx: 18, durationSec: 12.5, delaySec: 0, swayPx: 40, color: '#F5E59F', opacity: 0.8 },
-  { leftPercent: 7, topPercent: -12, sizePx: 14, durationSec: 15.5, delaySec: -6.2, swayPx: -32, color: '#FFFBF0', opacity: 0.84 },
-  { leftPercent: 11, topPercent: -9, sizePx: 21, durationSec: 14, delaySec: -3.1, swayPx: 44, color: '#EFE092', opacity: 0.76 },
-  { leftPercent: 15, topPercent: -13, sizePx: 15, durationSec: 16.5, delaySec: -10.4, swayPx: -36, color: '#FAF2CE', opacity: 0.82 },
-  { leftPercent: 19, topPercent: -10, sizePx: 17, durationSec: 13.5, delaySec: -7.8, swayPx: 34, color: '#E8CF74', opacity: 0.7 },
-  { leftPercent: 23, topPercent: -8, sizePx: 20, durationSec: 14.5, delaySec: -1.6, swayPx: -42, color: '#F5E59F', opacity: 0.78 },
-  { leftPercent: 27, topPercent: -11, sizePx: 13, durationSec: 17.5, delaySec: -12.1, swayPx: 28, color: '#FFFDF5', opacity: 0.85 },
-  { leftPercent: 31, topPercent: -14, sizePx: 16, durationSec: 15, delaySec: -4.9, swayPx: -30, color: '#FAF2CE', opacity: 0.8 },
-  { leftPercent: 35, topPercent: -9, sizePx: 19, durationSec: 13, delaySec: -9.3, swayPx: 38, color: '#EFE092', opacity: 0.74 },
-  { leftPercent: 39, topPercent: -12, sizePx: 14, durationSec: 16, delaySec: -2.4, swayPx: -34, color: '#E8CF74', opacity: 0.68 },
-  { leftPercent: 43, topPercent: -10, sizePx: 18, durationSec: 14.2, delaySec: -11.2, swayPx: 36, color: '#F5E59F', opacity: 0.78 },
-  { leftPercent: 47, topPercent: -11, sizePx: 22, durationSec: 12.8, delaySec: -5.5, swayPx: -44, color: '#FFFBF0', opacity: 0.82 },
-  { leftPercent: 51, topPercent: -9, sizePx: 15, durationSec: 16.8, delaySec: -8.7, swayPx: 30, color: '#FAF2CE', opacity: 0.8 },
-  { leftPercent: 55, topPercent: -13, sizePx: 17, durationSec: 14.8, delaySec: -0.9, swayPx: -38, color: '#EFE092', opacity: 0.75 },
-  { leftPercent: 59, topPercent: -10, sizePx: 14, durationSec: 17.2, delaySec: -13.4, swayPx: 32, color: '#FFFDF5', opacity: 0.84 },
-  { leftPercent: 63, topPercent: -8, sizePx: 20, durationSec: 13.2, delaySec: -3.8, swayPx: -36, color: '#F5E59F', opacity: 0.76 },
-  { leftPercent: 67, topPercent: -12, sizePx: 16, durationSec: 15.8, delaySec: -9.9, swayPx: 42, color: '#E8CF74', opacity: 0.7 },
-  { leftPercent: 71, topPercent: -10, sizePx: 19, durationSec: 14.4, delaySec: -6.7, swayPx: -34, color: '#FAF2CE', opacity: 0.82 },
-  { leftPercent: 75, topPercent: -13, sizePx: 15, durationSec: 16.4, delaySec: -1.9, swayPx: 34, color: '#FFFBF0', opacity: 0.84 },
-  { leftPercent: 79, topPercent: -9, sizePx: 17, durationSec: 13.8, delaySec: -11.8, swayPx: -40, color: '#F5E59F', opacity: 0.78 },
-  { leftPercent: 83, topPercent: -11, sizePx: 21, durationSec: 15.2, delaySec: -4.3, swayPx: 38, color: '#EFE092', opacity: 0.74 },
-  { leftPercent: 87, topPercent: -10, sizePx: 14, durationSec: 17.6, delaySec: -8.1, swayPx: -28, color: '#FAF2CE', opacity: 0.82 },
-  { leftPercent: 91, topPercent: -12, sizePx: 18, durationSec: 13.6, delaySec: -2.7, swayPx: 36, color: '#E8CF74', opacity: 0.7 },
-  { leftPercent: 95, topPercent: -9, sizePx: 15, durationSec: 16.2, delaySec: -10.6, swayPx: -32, color: '#FFFDF5', opacity: 0.84 },
-  { leftPercent: 17, topPercent: -11, sizePx: 13, durationSec: 18.2, delaySec: -14.2, swayPx: 26, color: '#F5E59F', opacity: 0.74 },
-  { leftPercent: 69, topPercent: -10, sizePx: 14, durationSec: 18.5, delaySec: -13.9, swayPx: -28, color: '#EFE092', opacity: 0.74 },
+  {
+    leftPercent: 3,
+    topPercent: -10,
+    sizePx: 18,
+    durationSec: 12.5,
+    delaySec: 0,
+    swayPx: 40,
+    color: '#F5E59F',
+    opacity: 0.8,
+  },
+  {
+    leftPercent: 7,
+    topPercent: -12,
+    sizePx: 14,
+    durationSec: 15.5,
+    delaySec: -6.2,
+    swayPx: -32,
+    color: '#FFFBF0',
+    opacity: 0.84,
+  },
+  {
+    leftPercent: 11,
+    topPercent: -9,
+    sizePx: 21,
+    durationSec: 14,
+    delaySec: -3.1,
+    swayPx: 44,
+    color: '#EFE092',
+    opacity: 0.76,
+  },
+  {
+    leftPercent: 15,
+    topPercent: -13,
+    sizePx: 15,
+    durationSec: 16.5,
+    delaySec: -10.4,
+    swayPx: -36,
+    color: '#FAF2CE',
+    opacity: 0.82,
+  },
+  {
+    leftPercent: 19,
+    topPercent: -10,
+    sizePx: 17,
+    durationSec: 13.5,
+    delaySec: -7.8,
+    swayPx: 34,
+    color: '#E8CF74',
+    opacity: 0.7,
+  },
+  {
+    leftPercent: 23,
+    topPercent: -8,
+    sizePx: 20,
+    durationSec: 14.5,
+    delaySec: -1.6,
+    swayPx: -42,
+    color: '#F5E59F',
+    opacity: 0.78,
+  },
+  {
+    leftPercent: 27,
+    topPercent: -11,
+    sizePx: 13,
+    durationSec: 17.5,
+    delaySec: -12.1,
+    swayPx: 28,
+    color: '#FFFDF5',
+    opacity: 0.85,
+  },
+  {
+    leftPercent: 31,
+    topPercent: -14,
+    sizePx: 16,
+    durationSec: 15,
+    delaySec: -4.9,
+    swayPx: -30,
+    color: '#FAF2CE',
+    opacity: 0.8,
+  },
+  {
+    leftPercent: 35,
+    topPercent: -9,
+    sizePx: 19,
+    durationSec: 13,
+    delaySec: -9.3,
+    swayPx: 38,
+    color: '#EFE092',
+    opacity: 0.74,
+  },
+  {
+    leftPercent: 39,
+    topPercent: -12,
+    sizePx: 14,
+    durationSec: 16,
+    delaySec: -2.4,
+    swayPx: -34,
+    color: '#E8CF74',
+    opacity: 0.68,
+  },
+  {
+    leftPercent: 43,
+    topPercent: -10,
+    sizePx: 18,
+    durationSec: 14.2,
+    delaySec: -11.2,
+    swayPx: 36,
+    color: '#F5E59F',
+    opacity: 0.78,
+  },
+  {
+    leftPercent: 47,
+    topPercent: -11,
+    sizePx: 22,
+    durationSec: 12.8,
+    delaySec: -5.5,
+    swayPx: -44,
+    color: '#FFFBF0',
+    opacity: 0.82,
+  },
+  {
+    leftPercent: 51,
+    topPercent: -9,
+    sizePx: 15,
+    durationSec: 16.8,
+    delaySec: -8.7,
+    swayPx: 30,
+    color: '#FAF2CE',
+    opacity: 0.8,
+  },
+  {
+    leftPercent: 55,
+    topPercent: -13,
+    sizePx: 17,
+    durationSec: 14.8,
+    delaySec: -0.9,
+    swayPx: -38,
+    color: '#EFE092',
+    opacity: 0.75,
+  },
+  {
+    leftPercent: 59,
+    topPercent: -10,
+    sizePx: 14,
+    durationSec: 17.2,
+    delaySec: -13.4,
+    swayPx: 32,
+    color: '#FFFDF5',
+    opacity: 0.84,
+  },
+  {
+    leftPercent: 63,
+    topPercent: -8,
+    sizePx: 20,
+    durationSec: 13.2,
+    delaySec: -3.8,
+    swayPx: -36,
+    color: '#F5E59F',
+    opacity: 0.76,
+  },
+  {
+    leftPercent: 67,
+    topPercent: -12,
+    sizePx: 16,
+    durationSec: 15.8,
+    delaySec: -9.9,
+    swayPx: 42,
+    color: '#E8CF74',
+    opacity: 0.7,
+  },
+  {
+    leftPercent: 71,
+    topPercent: -10,
+    sizePx: 19,
+    durationSec: 14.4,
+    delaySec: -6.7,
+    swayPx: -34,
+    color: '#FAF2CE',
+    opacity: 0.82,
+  },
+  {
+    leftPercent: 75,
+    topPercent: -13,
+    sizePx: 15,
+    durationSec: 16.4,
+    delaySec: -1.9,
+    swayPx: 34,
+    color: '#FFFBF0',
+    opacity: 0.84,
+  },
+  {
+    leftPercent: 79,
+    topPercent: -9,
+    sizePx: 17,
+    durationSec: 13.8,
+    delaySec: -11.8,
+    swayPx: -40,
+    color: '#F5E59F',
+    opacity: 0.78,
+  },
+  {
+    leftPercent: 83,
+    topPercent: -11,
+    sizePx: 21,
+    durationSec: 15.2,
+    delaySec: -4.3,
+    swayPx: 38,
+    color: '#EFE092',
+    opacity: 0.74,
+  },
+  {
+    leftPercent: 87,
+    topPercent: -10,
+    sizePx: 14,
+    durationSec: 17.6,
+    delaySec: -8.1,
+    swayPx: -28,
+    color: '#FAF2CE',
+    opacity: 0.82,
+  },
+  {
+    leftPercent: 91,
+    topPercent: -12,
+    sizePx: 18,
+    durationSec: 13.6,
+    delaySec: -2.7,
+    swayPx: 36,
+    color: '#E8CF74',
+    opacity: 0.7,
+  },
+  {
+    leftPercent: 95,
+    topPercent: -9,
+    sizePx: 15,
+    durationSec: 16.2,
+    delaySec: -10.6,
+    swayPx: -32,
+    color: '#FFFDF5',
+    opacity: 0.84,
+  },
+  {
+    leftPercent: 17,
+    topPercent: -11,
+    sizePx: 13,
+    durationSec: 18.2,
+    delaySec: -14.2,
+    swayPx: 26,
+    color: '#F5E59F',
+    opacity: 0.74,
+  },
+  {
+    leftPercent: 69,
+    topPercent: -10,
+    sizePx: 14,
+    durationSec: 18.5,
+    delaySec: -13.9,
+    swayPx: -28,
+    color: '#EFE092',
+    opacity: 0.74,
+  },
 ];
 
 /**
@@ -554,7 +846,7 @@ export function RoyalBotanicalFallingPetals({
 }
 
 /**
- * Curly upward gold arrow beside "Tap Here to Open the Envelope".
+ * Curly upward gold arrow beside "Tap to Open".
  */
 export function CurlyGoldArrow({ className = '' }: { readonly className?: string }): JSX.Element {
   return (

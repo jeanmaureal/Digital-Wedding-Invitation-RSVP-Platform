@@ -487,7 +487,10 @@ describe('WeddingInvitationBuilder — Live Preview, Editors, Tokens, Reordering
       'romantic_float',
     );
 
-    await user.selectOptions(screen.getByTestId('theme-background-effect-select'), 'falling_petals');
+    await user.selectOptions(
+      screen.getByTestId('theme-background-effect-select'),
+      'falling_petals',
+    );
     expect(screen.getByTestId('invitation-backdrop-effect')).toHaveAttribute(
       'data-effect',
       'falling_petals',
@@ -611,5 +614,59 @@ describe('WeddingInvitationBuilder — Live Preview, Editors, Tokens, Reordering
     // Switching back to Desktop restores it
     await user.click(screen.getByTestId('builder-viewport-desktop-button'));
     expect(screen.getByTestId('builder-preview-fullscreen-button')).toBeInTheDocument();
+  });
+
+  it('scrolls the side-by-side live preview container to the selected section when choosing a section to configure', async () => {
+    const user = userEvent.setup();
+    renderBuilder({ debounceMs: 40 });
+
+    const scrollContainer = screen.getByTestId('builder-live-preview-scroll-container');
+    const targetSection = within(scrollContainer).getByTestId('invitation-section-venue_travel');
+
+    // Selecting a section in default jsdom geometry (non-scrollable) does not throw
+    await user.click(screen.getByTestId('select-section-our_story'));
+
+    // Simulate a scrollable desktop preview container
+    Object.defineProperty(scrollContainer, 'scrollHeight', { configurable: true, value: 2000 });
+    Object.defineProperty(scrollContainer, 'clientHeight', { configurable: true, value: 700 });
+    Object.defineProperty(scrollContainer, 'scrollTop', {
+      configurable: true,
+      writable: true,
+      value: 0,
+    });
+    const scrollToSpy = vi.fn();
+    scrollContainer.scrollTo = scrollToSpy;
+
+    vi.spyOn(scrollContainer, 'getBoundingClientRect').mockReturnValue({
+      top: 100,
+      left: 0,
+      right: 600,
+      bottom: 800,
+      width: 600,
+      height: 700,
+      x: 0,
+      y: 100,
+      toJSON: () => ({}),
+    });
+    vi.spyOn(targetSection, 'getBoundingClientRect').mockReturnValue({
+      top: 620,
+      left: 0,
+      right: 600,
+      bottom: 920,
+      width: 600,
+      height: 300,
+      x: 0,
+      y: 620,
+      toJSON: () => ({}),
+    });
+
+    await user.click(screen.getByTestId('select-section-venue_travel'));
+
+    await waitFor(() => {
+      expect(scrollToSpy).toHaveBeenCalledWith({
+        top: 500,
+        behavior: 'smooth',
+      });
+    });
   });
 });

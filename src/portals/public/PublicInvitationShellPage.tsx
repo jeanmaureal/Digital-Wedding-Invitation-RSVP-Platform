@@ -81,7 +81,7 @@ export function PublicInvitationShellPage({
               </h1>
             </CardTitle>
             <CardDescription>
-              This personal invitation address does not match a valid household invitation format.
+              This invitation link doesn&rsquo;t appear to be valid.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -102,12 +102,12 @@ export function PublicInvitationShellPage({
     return (
       <section
         data-testid="route-public-invitation"
-        aria-label="Verifying household invitation"
+        aria-label="Opening your invitation"
         className="flex flex-1 items-center justify-center px-6 py-12"
       >
         <Card className="mx-auto max-w-xl" data-testid="public-invitation-loading">
           <CardContent className="text-muted-foreground py-12 text-center text-sm">
-            Verifying your household invitation…
+            Opening your invitation…
           </CardContent>
         </Card>
       </section>
@@ -135,7 +135,7 @@ export function PublicInvitationShellPage({
               </h1>
             </CardTitle>
             <CardDescription>
-              We encountered a temporary issue verifying this household invitation link.
+              We had trouble opening your invitation. Please try again in a moment.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">

@@ -1,6 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Plus, Trash2 } from 'lucide-react';
-import type { JSX } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Image as ImageIcon,
+  Loader2,
+  Plus,
+  Trash2,
+  Upload,
+} from 'lucide-react';
+import { type ChangeEvent, type JSX, useState } from 'react';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { FormFieldError } from '@/components/forms/FormFieldError';
@@ -8,11 +16,15 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { uploadWeddingDesignAsset } from '@/features/design/api/designAssetsApi';
 import {
   nullableHttpsUrlSchema,
+  type VenueImage,
+  venueImageSchema,
   type VenueTravelSectionContent,
   venueTravelSectionContentSchema,
 } from '@/features/design/schemas/designSchemas';
+import type { TypedSupabaseClient } from '@/lib/supabase/publicClient';
 
 const httpsUrlInputSchema = z
   .string()
@@ -29,6 +41,7 @@ const venueTravelFormSchema = z
     receptionAddress: venueTravelSectionContentSchema.shape.receptionAddress,
     directionsNote: venueTravelSectionContentSchema.shape.directionsNote,
     mapUrl: httpsUrlInputSchema,
+    images: z.array(venueImageSchema).max(6).optional(),
     accommodations: z
       .array(
         z.strictObject({
@@ -50,8 +63,18 @@ type VenueTravelFormInput = z.input<typeof venueTravelFormSchema>;
 export interface VenueTravelSectionEditorProps {
   readonly content: VenueTravelSectionContent;
   readonly canEdit: boolean;
+  readonly workspaceId?: string | undefined;
+  readonly weddingId?: string | undefined;
+  readonly client?: TypedSupabaseClient | null | undefined;
   readonly onValidChange: (next: VenueTravelSectionContent) => void;
   readonly onValidationIssue: (message: string | null) => void;
+}
+
+function generateImageId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `img-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
 function inferInitialSameLocation(content: VenueTravelSectionContent): boolean {
@@ -68,6 +91,9 @@ function inferInitialSameLocation(content: VenueTravelSectionContent): boolean {
 export function VenueTravelSectionEditor({
   content,
   canEdit,
+  workspaceId,
+  weddingId,
+  client,
   onValidChange,
   onValidationIssue,
 }: VenueTravelSectionEditorProps): JSX.Element {
@@ -90,6 +116,11 @@ export function VenueTravelSectionEditor({
       receptionAddress: content.receptionAddress,
       directionsNote: content.directionsNote,
       mapUrl: content.mapUrl ?? '',
+      images: (content.images ?? []).map((img) => ({
+        id: img.id,
+        url: img.url,
+        alt: img.alt,
+      })),
       accommodations: content.accommodations.map((item) => ({
         name: item.name,
         note: item.note,
@@ -104,19 +135,35 @@ export function VenueTravelSectionEditor({
   });
 
   const isSameLocation = Boolean(useWatch({ control, name: 'sameLocation' }));
+  const watchedImages = useWatch({ control, name: 'images' }) ?? [];
+  const [isUploadingImages, setIsUploadingImages] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   const emitCurrentDraft = () => {
     if (!canEdit) {
       return;
     }
     const raw = getValues();
-    const normalized = raw.sameLocation
+    const cleanedImages = (raw.images ?? []).map((img) => ({
+      id: img.id,
+      url: img.url,
+      alt: img.alt ?? '',
+    }));
+    const base = raw.sameLocation
       ? {
           ...raw,
           receptionVenueName: raw.ceremonyVenueName,
           receptionAddress: raw.ceremonyAddress,
         }
       : raw;
+    const normalized: VenueTravelFormInput = {
+      ...base,
+    };
+    if (cleanedImages.length > 0) {
+      normalized.images = cleanedImages;
+    } else {
+      delete normalized.images;
+    }
 
     const parsed = venueTravelFormSchema.safeParse(normalized);
     if (parsed.success) {
@@ -126,6 +173,101 @@ export function VenueTravelSectionEditor({
         parsed.error.issues[0]?.message ?? 'Please fix validation errors in Venue & Travel.',
       );
     }
+  };
+
+  const updateVenueImages = (nextImages: VenueImage[]) => {
+    setValue('images', nextImages, { shouldDirty: true });
+    void trigger('images');
+    emitCurrentDraft();
+  };
+
+  const handleVenueImageUpload = async (event: ChangeEvent<HTMLInputElement>) => {
+    const fileList = event.target.files;
+    if (!fileList || fileList.length === 0 || !canEdit) {
+      return;
+    }
+    const files = Array.from(fileList);
+    event.target.value = '';
+
+    if (!workspaceId || !weddingId) {
+      setUploadError('Workspace context is unavailable for image uploads.');
+      return;
+    }
+
+    const currentImages = getValues('images') ?? [];
+    const remainingSlots = Math.max(0, 6 - currentImages.length);
+    if (remainingSlots === 0) {
+      setUploadError('You can attach up to 6 venue photos.');
+      return;
+    }
+
+    const filesToUpload = files.slice(0, remainingSlots);
+    const truncatedMessage =
+      files.length > remainingSlots
+        ? `Only ${remainingSlots} ${remainingSlots === 1 ? 'photo' : 'photos'} could be added (maximum 6 venue photos).`
+        : null;
+
+    setIsUploadingImages(true);
+    setUploadError(null);
+
+    try {
+      const uploadedItems: VenueImage[] = [];
+      for (const file of filesToUpload) {
+        const uploaded = await uploadWeddingDesignAsset(
+          {
+            workspaceId,
+            weddingId,
+            category: 'venues',
+            file,
+          },
+          client,
+        );
+        uploadedItems.push({
+          id: generateImageId(),
+          url: uploaded.publicUrl,
+          alt: '',
+        });
+      }
+
+      const latestImages = getValues('images') ?? [];
+      updateVenueImages([...latestImages, ...uploadedItems].slice(0, 6));
+      if (truncatedMessage) {
+        setUploadError(truncatedMessage);
+      }
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Unable to upload venue photo.';
+      setUploadError(message);
+    } finally {
+      setIsUploadingImages(false);
+    }
+  };
+
+  const handleMoveVenueImage = (imageIndex: number, direction: 'left' | 'right') => {
+    const current = [...(getValues('images') ?? [])];
+    const targetIndex = direction === 'left' ? imageIndex - 1 : imageIndex + 1;
+    if (targetIndex < 0 || targetIndex >= current.length) {
+      return;
+    }
+    const temp = current[imageIndex]!;
+    current[imageIndex] = current[targetIndex]!;
+    current[targetIndex] = temp;
+    updateVenueImages(current);
+  };
+
+  const handleRemoveVenueImage = (imageIndex: number) => {
+    const current = [...(getValues('images') ?? [])];
+    current.splice(imageIndex, 1);
+    updateVenueImages(current);
+  };
+
+  const handleChangeVenueImageCaption = (imageIndex: number, alt: string) => {
+    const current = [...(getValues('images') ?? [])];
+    const target = current[imageIndex];
+    if (!target) {
+      return;
+    }
+    current[imageIndex] = { ...target, alt };
+    updateVenueImages(current);
   };
 
   return (
@@ -165,9 +307,7 @@ export function VenueTravelSectionEditor({
           }}
           className="accent-primary size-4 rounded border"
         />
-        <span className="text-xs font-medium">
-          Ceremony and reception are at the same location
-        </span>
+        <span className="text-xs font-medium">Ceremony and reception are at the same location</span>
       </label>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -253,6 +393,122 @@ export function VenueTravelSectionEditor({
           {...register('mapUrl')}
         />
         <FormFieldError id="venue-map-url-error" message={errors.mapUrl?.message} />
+      </div>
+
+      <div className="space-y-3 border-t pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="flex items-center gap-1.5 text-sm font-medium">
+              <ImageIcon className="text-muted-foreground size-3.5" aria-hidden="true" />
+              <span>Venue photos ({watchedImages.length}/6)</span>
+            </p>
+            <p className="text-muted-foreground text-xs">
+              Optional photos to showcase the venue and balance a longer program.
+            </p>
+          </div>
+
+          <label
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+              !canEdit || isUploadingImages || watchedImages.length >= 6
+                ? 'pointer-events-none opacity-50'
+                : 'bg-background hover:bg-accent'
+            }`}
+          >
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+              multiple
+              disabled={!canEdit || isUploadingImages || watchedImages.length >= 6}
+              data-testid="venue-photo-upload-input"
+              onChange={(e) => void handleVenueImageUpload(e)}
+              className="sr-only"
+            />
+            {isUploadingImages ? (
+              <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <Upload className="size-3.5" aria-hidden="true" />
+            )}
+            Add photos
+          </label>
+        </div>
+
+        <FormFieldError message={uploadError ?? errors.images?.message} />
+
+        {watchedImages.length > 0 ? (
+          <div className="grid gap-2 sm:grid-cols-2">
+            {watchedImages.map((img, imgIdx) => (
+              <div
+                key={img.id}
+                data-testid={`venue-editor-image-${imgIdx}`}
+                className="bg-background space-y-2 rounded-md border p-2"
+              >
+                <div className="relative aspect-[16/10] overflow-hidden rounded border">
+                  <img
+                    src={img.url}
+                    alt={img.alt || `Venue photo ${imgIdx + 1}`}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+
+                <Input
+                  placeholder="Caption (optional)"
+                  maxLength={120}
+                  disabled={!canEdit}
+                  value={img.alt ?? ''}
+                  data-testid={`venue-editor-img-caption-${imgIdx}`}
+                  onChange={(e) => {
+                    e.stopPropagation();
+                    handleChangeVenueImageCaption(imgIdx, e.target.value);
+                  }}
+                  className="h-7 text-xs"
+                />
+
+                <div className="flex items-center justify-between gap-1">
+                  <div className="flex items-center gap-0.5">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      disabled={!canEdit || imgIdx === 0}
+                      className="h-6 w-6 p-0"
+                      aria-label={`Move venue photo ${imgIdx + 1} earlier`}
+                      data-testid={`venue-editor-img-move-left-${imgIdx}`}
+                      onClick={() => handleMoveVenueImage(imgIdx, 'left')}
+                    >
+                      <ArrowLeft className="size-3" aria-hidden="true" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      disabled={!canEdit || imgIdx === watchedImages.length - 1}
+                      className="h-6 w-6 p-0"
+                      aria-label={`Move venue photo ${imgIdx + 1} later`}
+                      data-testid={`venue-editor-img-move-right-${imgIdx}`}
+                      onClick={() => handleMoveVenueImage(imgIdx, 'right')}
+                    >
+                      <ArrowRight className="size-3" aria-hidden="true" />
+                    </Button>
+                  </div>
+
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={!canEdit}
+                    className="text-destructive h-6 px-1.5 text-[11px]"
+                    aria-label={`Remove venue photo ${imgIdx + 1}`}
+                    data-testid={`venue-editor-img-remove-${imgIdx}`}
+                    onClick={() => handleRemoveVenueImage(imgIdx)}
+                  >
+                    <Trash2 className="size-3" aria-hidden="true" />
+                    Remove
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : null}
       </div>
 
       <div className="space-y-3 border-t pt-4">

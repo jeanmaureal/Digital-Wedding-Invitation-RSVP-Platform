@@ -109,11 +109,15 @@ describe('RoyalBotanicalRsvpDialog — Per-Individual Attendance & Read-Only Gue
     expect(screen.queryByDisplayValue('Marco Reyes')).not.toBeInTheDocument();
 
     // Default: both reserved seats start attending
-    expect(screen.getByTestId('rb-rsvp-live-capacity')).toHaveTextContent('2 of 2 Seats Attending');
+    expect(screen.getByTestId('rb-rsvp-live-capacity')).toHaveTextContent(
+      '2 of 2 Guests Attending',
+    );
 
     // Toggle Marco individually to Regretfully Declines while Ana stays Joyfully Accepts
     await user.click(screen.getByTestId(`rb-rsvp-guest-declined-${G2_ID}`));
-    expect(screen.getByTestId('rb-rsvp-live-capacity')).toHaveTextContent('1 of 2 Seats Attending');
+    expect(screen.getByTestId('rb-rsvp-live-capacity')).toHaveTextContent(
+      '1 of 2 Guests Attending',
+    );
     expect(screen.getByTestId(`rb-rsvp-guest-attending-${G1_ID}`)).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -151,7 +155,9 @@ describe('RoyalBotanicalRsvpDialog — Per-Individual Attendance & Read-Only Gue
     // Click Update Response -> decline Ana too -> overallStatus becomes 'declined'
     await user.click(screen.getByTestId('public-rsvp-edit-button'));
     await user.click(screen.getByTestId(`rb-rsvp-guest-declined-${G1_ID}`));
-    expect(screen.getByTestId('rb-rsvp-live-capacity')).toHaveTextContent('0 of 2 Seats Attending');
+    expect(screen.getByTestId('rb-rsvp-live-capacity')).toHaveTextContent(
+      '0 of 2 Guests Attending',
+    );
     await user.click(screen.getByTestId('rsvp-submit-button'));
 
     expect(await screen.findByTestId('public-rsvp-confirmed-summary')).toHaveTextContent(

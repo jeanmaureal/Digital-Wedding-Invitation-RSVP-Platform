@@ -1,11 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  Check,
   CheckCircle2,
+  Copy,
   Download,
   FileSpreadsheet,
   KeyRound,
+  Link2,
   Pencil,
   Plus,
+  QrCode,
   RefreshCw,
   RotateCw,
   Search,
@@ -14,7 +18,7 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react';
-import { type JSX, useDeferredValue, useMemo, useState } from 'react';
+import { type JSX, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -48,7 +52,14 @@ import {
   INVITATION_DELIVERY_LABELS,
 } from '@/features/guests/schemas/guestSchemas';
 import { buildGuestDirectoryCsv } from '@/features/guests/utils/guestDirectoryCsvExport';
+import {
+  pruneSavedInvitationTokens,
+  readSavedInvitationTokens,
+  removeSavedInvitationToken,
+  saveInvitationToken,
+} from '@/features/guests/utils/savedInvitationLinkStorage';
 import type { WorkspaceRole } from '@/features/workspace/schemas/workspaceSchemas';
+import { buildPublicInvitationPath } from '@/lib/constants/routes';
 import type { TypedSupabaseClient } from '@/lib/supabase/publicClient';
 import { buildSafeCsvFilename, downloadCsvFile } from '@/lib/utilities/csvExport';
 import type { Tables } from '@/types/database.types';
@@ -62,10 +73,12 @@ export interface WeddingGuestDirectoryManagerProps {
 }
 
 interface OneTimeQrState {
+  readonly invitationId: string;
   readonly groupId: string;
   readonly householdName: string;
   readonly rawToken: string;
   readonly expiresAt: string | null;
+  readonly isReopened?: boolean | undefined;
 }
 
 function canEditGuests(role: WorkspaceRole): boolean {
@@ -107,6 +120,8 @@ export function WeddingGuestDirectoryManager({
   const [addingGuestForGroupId, setAddingGuestForGroupId] = useState<string | null>(null);
   const [editingGuestId, setEditingGuestId] = useState<string | null>(null);
   const [oneTimeQrState, setOneTimeQrState] = useState<OneTimeQrState | null>(null);
+  const [savedLinksRevision, setSavedLinksRevision] = useState(0);
+  const [copiedInvitationId, setCopiedInvitationId] = useState<string | null>(null);
   const [expiryDraftByGroupId, setExpiryDraftByGroupId] = useState<Record<string, string>>({});
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -121,6 +136,40 @@ export function WeddingGuestDirectoryManager({
       }),
     enabled: Boolean(userId && workspaceId && wedding.id),
   });
+
+  const savedTokensByInvitationId = useMemo((): Record<string, string> => {
+    void savedLinksRevision;
+    const stored = readSavedInvitationTokens(userId, workspaceId, wedding.id);
+    if (!directoryQuery.data) {
+      return stored;
+    }
+    const activeIds = new Set<string>();
+    for (const entry of directoryQuery.data.households) {
+      if (entry.activeInvitation) {
+        activeIds.add(entry.activeInvitation.id.toLowerCase());
+      }
+    }
+    const activeOnly: Record<string, string> = {};
+    for (const [id, token] of Object.entries(stored)) {
+      if (activeIds.has(id)) {
+        activeOnly[id] = token;
+      }
+    }
+    return activeOnly;
+  }, [directoryQuery.data, savedLinksRevision, userId, wedding.id, workspaceId]);
+
+  useEffect(() => {
+    if (!directoryQuery.data) {
+      return;
+    }
+    const activeIds = new Set<string>();
+    for (const entry of directoryQuery.data.households) {
+      if (entry.activeInvitation) {
+        activeIds.add(entry.activeInvitation.id.toLowerCase());
+      }
+    }
+    pruneSavedInvitationTokens(userId, workspaceId, wedding.id, activeIds);
+  }, [directoryQuery.data, userId, workspaceId, wedding.id]);
 
   async function invalidateDirectory(): Promise<void> {
     await queryClient.invalidateQueries({ queryKey: directoryKey });
@@ -172,6 +221,18 @@ export function WeddingGuestDirectoryManager({
       setConfirmDeleteGroupId(null);
       if (oneTimeQrState?.groupId === deletedGroupId) {
         setOneTimeQrState(null);
+      }
+      const deletedEntry = directoryQuery.data?.households.find(
+        (entry) => entry.group.id === deletedGroupId,
+      );
+      if (deletedEntry?.activeInvitation) {
+        removeSavedInvitationToken(
+          userId,
+          workspaceId,
+          wedding.id,
+          deletedEntry.activeInvitation.id,
+        );
+        setSavedLinksRevision((prev) => prev + 1);
       }
       setActionError(null);
       setActionFeedback('Deleted household group and cascaded its guests and links.');
@@ -287,11 +348,21 @@ export function WeddingGuestDirectoryManager({
         ...(client !== undefined ? { client } : {}),
       }),
     onSuccess: async (issued, variables) => {
+      const previousInvitationId = directoryQuery.data?.households.find(
+        (entry) => entry.group.id === variables.groupId,
+      )?.activeInvitation?.id;
+      if (previousInvitationId && previousInvitationId !== issued.invitation.id) {
+        removeSavedInvitationToken(userId, workspaceId, wedding.id, previousInvitationId);
+      }
+      saveInvitationToken(userId, workspaceId, wedding.id, issued.invitation.id, issued.rawToken);
+      setSavedLinksRevision((prev) => prev + 1);
       setOneTimeQrState({
+        invitationId: issued.invitation.id,
         groupId: variables.groupId,
         householdName: variables.householdName,
         rawToken: issued.rawToken,
         expiresAt: issued.invitation.expires_at,
+        isReopened: false,
       });
       setActionError(null);
       setActionFeedback(
@@ -316,6 +387,8 @@ export function WeddingGuestDirectoryManager({
       if (oneTimeQrState?.groupId === variables.groupId) {
         setOneTimeQrState(null);
       }
+      removeSavedInvitationToken(userId, workspaceId, wedding.id, variables.invitationId);
+      setSavedLinksRevision((prev) => prev + 1);
       setActionError(null);
       setActionFeedback('Revoked household invitation link immediately.');
       await invalidateDirectory();
@@ -409,6 +482,19 @@ export function WeddingGuestDirectoryManager({
     setActionFeedback(`Exported ${filename} with formula-safe escaping.`);
   };
 
+  async function handleCopySavedLink(invitationId: string, rawToken: string): Promise<void> {
+    if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
+      return;
+    }
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    const fullUrl = `${origin}${buildPublicInvitationPath(rawToken)}`;
+    await navigator.clipboard.writeText(fullUrl);
+    setCopiedInvitationId(invitationId);
+    window.setTimeout(() => {
+      setCopiedInvitationId((current) => (current === invitationId ? null : current));
+    }, 2500);
+  }
+
   return (
     <div className="space-y-6" data-testid="wedding-guest-directory-manager">
       {/* Metrics Summary */}
@@ -494,16 +580,6 @@ export function WeddingGuestDirectoryManager({
         >
           {actionError}
         </div>
-      ) : null}
-
-      {/* One-Time Issued / Rotated Token & Vector QR Card */}
-      {oneTimeQrState ? (
-        <IssuedInvitationQrCard
-          householdName={oneTimeQrState.householdName}
-          rawToken={oneTimeQrState.rawToken}
-          expiresAt={oneTimeQrState.expiresAt}
-          onDismiss={() => setOneTimeQrState(null)}
-        />
       ) : null}
 
       {/* Action Toolbar */}
@@ -630,382 +706,484 @@ export function WeddingGuestDirectoryManager({
             const currentExpiryDraft =
               expiryDraftByGroupId[group.id] ??
               formatDateInputValue(activeInvitation?.expires_at ?? null);
+            const savedRawToken =
+              activeInvitation && !isInvitationExpired
+                ? savedTokensByInvitationId[activeInvitation.id.toLowerCase()]
+                : undefined;
+            const isQrCardOpenForGroup = oneTimeQrState?.groupId === group.id;
 
             return (
-              <Card key={group.id} data-testid={`household-card-${group.id}`}>
-                <CardHeader className="pb-3">
-                  <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <CardTitle className="text-lg">{group.display_name}</CardTitle>
-                        <Badge variant="secondary">
-                          Up to {group.max_attendees}{' '}
-                          {group.max_attendees === 1 ? 'attendee' : 'attendees'}
-                        </Badge>
-                        <Badge variant="outline">
-                          {guests.length} {guests.length === 1 ? 'named member' : 'named members'}
-                        </Badge>
-                      </div>
-                      {group.notes ? (
-                        <CardDescription className="text-xs">
-                          Organizer Note: {group.notes}
-                        </CardDescription>
-                      ) : null}
-                    </div>
-
-                    {isWritable ? (
-                      <div className="flex flex-wrap gap-1.5">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => {
-                            setAddingGuestForGroupId(isAddingGuest ? null : group.id);
-                            setEditingGroupId(null);
-                          }}
-                          data-testid={`add-guest-to-group-${group.id}`}
-                        >
-                          <UserPlus className="size-3.5" aria-hidden="true" />
-                          Add Guest
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => {
-                            setEditingGroupId(isEditingGroup ? null : group.id);
-                            setAddingGuestForGroupId(null);
-                          }}
-                          data-testid={`edit-household-${group.id}`}
-                        >
-                          <Pencil className="size-3.5" aria-hidden="true" />
-                          Edit
-                        </Button>
-                        {isConfirmingDelete ? (
-                          <>
-                            <Button
-                              type="button"
-                              variant="destructive"
-                              size="sm"
-                              disabled={deleteGroupMutation.isPending}
-                              onClick={() => deleteGroupMutation.mutate(group.id)}
-                              data-testid={`confirm-delete-household-${group.id}`}
-                            >
-                              Confirm Delete
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => setConfirmDeleteGroupId(null)}
-                            >
-                              Cancel
-                            </Button>
-                          </>
-                        ) : (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setConfirmDeleteGroupId(group.id)}
-                            data-testid={`delete-household-${group.id}`}
-                          >
-                            <Trash2 className="size-3.5" aria-hidden="true" />
-                            Delete
-                          </Button>
-                        )}
-                      </div>
-                    ) : null}
-                  </div>
-                </CardHeader>
-
-                <CardContent className="space-y-4">
-                  {isWritable && isEditingGroup ? (
-                    <HouseholdEditorPanel
-                      mode="edit"
-                      initialValues={{
-                        displayName: group.display_name,
-                        maxAttendees: group.max_attendees,
-                        notes: group.notes,
-                      }}
-                      isSubmitting={updateGroupMutation.isPending}
-                      errorMessage={
-                        updateGroupMutation.isError
-                          ? translateGuestError(updateGroupMutation.error).message
-                          : null
-                      }
-                      onSubmitValues={async (values) => {
-                        await updateGroupMutation.mutateAsync({ groupId: group.id, values });
-                      }}
-                      onCancel={() => setEditingGroupId(null)}
-                    />
-                  ) : null}
-
-                  {isWritable && isAddingGuest ? (
-                    <GuestMemberEditorPanel
-                      mode="create"
-                      householdName={group.display_name}
-                      isSubmitting={createGuestMutation.isPending}
-                      errorMessage={
-                        createGuestMutation.isError
-                          ? translateGuestError(createGuestMutation.error).message
-                          : null
-                      }
-                      onSubmitValues={async (values) => {
-                        await createGuestMutation.mutateAsync({
-                          groupId: group.id,
-                          values,
-                          sortOrder: guests.length,
-                        });
-                      }}
-                      onCancel={() => setAddingGuestForGroupId(null)}
-                    />
-                  ) : null}
-
-                  {/* Household Members Table / List */}
-                  <div className="space-y-2">
-                    {guests.length === 0 ? (
-                      <p className="text-muted-foreground text-xs italic">
-                        No individual guests listed in this household yet.
-                      </p>
-                    ) : (
-                      <ul className="divide-y rounded-lg border">
-                        {guests.map((guest: GuestRow) => {
-                          const isEditingThisGuest = editingGuestId === guest.id;
-                          return (
-                            <li
-                              key={guest.id}
-                              data-testid={`guest-row-${guest.id}`}
-                              className="p-3 text-sm"
-                            >
-                              {isWritable && isEditingThisGuest ? (
-                                <GuestMemberEditorPanel
-                                  mode="edit"
-                                  householdName={group.display_name}
-                                  initialValues={{
-                                    firstName: guest.first_name,
-                                    lastName: guest.last_name,
-                                    email: guest.email,
-                                    phone: guest.phone,
-                                    side: guest.side,
-                                    isChild: guest.is_child,
-                                    dietaryNotes: guest.dietary_notes,
-                                  }}
-                                  isSubmitting={updateGuestMutation.isPending}
-                                  errorMessage={
-                                    updateGuestMutation.isError
-                                      ? translateGuestError(updateGuestMutation.error).message
-                                      : null
-                                  }
-                                  onSubmitValues={async (values) => {
-                                    await updateGuestMutation.mutateAsync({
-                                      groupId: group.id,
-                                      guestId: guest.id,
-                                      values,
-                                    });
-                                  }}
-                                  onCancel={() => setEditingGuestId(null)}
-                                />
-                              ) : (
-                                <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-                                  <div className="space-y-0.5">
-                                    <div className="flex flex-wrap items-center gap-2">
-                                      <span className="font-medium">
-                                        {guest.first_name} {guest.last_name}
-                                      </span>
-                                      <Badge variant="outline" className="text-[11px]">
-                                        {GUEST_SIDE_LABELS[guest.side]}
-                                      </Badge>
-                                      {guest.is_child ? (
-                                        <Badge variant="secondary" className="text-[11px]">
-                                          Child
-                                        </Badge>
-                                      ) : null}
-                                      {guest.dietary_notes ? (
-                                        <Badge variant="outline" className="text-[11px]">
-                                          Dietary: {guest.dietary_notes}
-                                        </Badge>
-                                      ) : null}
-                                    </div>
-                                    {guest.email || guest.phone ? (
-                                      <p className="text-muted-foreground text-xs">
-                                        {[guest.email, guest.phone].filter(Boolean).join(' · ')}
-                                      </p>
-                                    ) : null}
-                                  </div>
-
-                                  {isWritable ? (
-                                    <div className="flex items-center gap-1">
-                                      <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => setEditingGuestId(guest.id)}
-                                        data-testid={`edit-guest-${guest.id}`}
-                                      >
-                                        Edit
-                                      </Button>
-                                      <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="sm"
-                                        disabled={deleteGuestMutation.isPending}
-                                        onClick={() =>
-                                          deleteGuestMutation.mutate({
-                                            groupId: group.id,
-                                            guestId: guest.id,
-                                          })
-                                        }
-                                        data-testid={`delete-guest-${guest.id}`}
-                                      >
-                                        Remove
-                                      </Button>
-                                    </div>
-                                  ) : null}
-                                </div>
-                              )}
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    )}
-                  </div>
-
-                  {/* Invitation Token & QR Lifecycle Bar */}
-                  <div
-                    data-testid={`invitation-controls-${group.id}`}
-                    className="bg-muted/30 flex flex-col justify-between gap-3 rounded-lg border p-3 lg:flex-row lg:items-center"
-                  >
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="flex items-center gap-1.5 text-xs font-semibold">
-                          <KeyRound className="text-primary size-3.5" aria-hidden="true" />
-                          Household /i/… Access
-                        </span>
-                        {!activeInvitation ? (
-                          <Badge variant="outline" data-testid={`inv-status-${group.id}`}>
-                            No Active Link
+              <div key={group.id} className="space-y-3">
+                <Card data-testid={`household-card-${group.id}`}>
+                  <CardHeader className="pb-3">
+                    <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <CardTitle className="text-lg">{group.display_name}</CardTitle>
+                          <Badge variant="secondary">
+                            Up to {group.max_attendees}{' '}
+                            {group.max_attendees === 1 ? 'attendee' : 'attendees'}
                           </Badge>
-                        ) : isInvitationExpired ? (
-                          <Badge variant="destructive" data-testid={`inv-status-${group.id}`}>
-                            Expired
-                          </Badge>
-                        ) : (
-                          <Badge variant="secondary" data-testid={`inv-status-${group.id}`}>
-                            Active SHA-256 Link
-                          </Badge>
-                        )}
-
-                        {activeInvitation ? (
                           <Badge variant="outline">
-                            {INVITATION_DELIVERY_LABELS[activeInvitation.delivery_status]}
+                            {guests.length} {guests.length === 1 ? 'named member' : 'named members'}
                           </Badge>
-                        ) : null}
-
-                        {revokedCount > 0 ? (
-                          <span className="text-muted-foreground text-[11px]">
-                            ({revokedCount} prior revoked)
-                          </span>
+                        </div>
+                        {group.notes ? (
+                          <CardDescription className="text-xs">
+                            Organizer Note: {group.notes}
+                          </CardDescription>
                         ) : null}
                       </div>
 
-                      <p className="text-muted-foreground text-xs">
-                        {!activeInvitation
-                          ? 'Issue a personal 256-bit link and printable QR code for this household.'
-                          : activeInvitation.expires_at
-                            ? `Expires ${new Date(activeInvitation.expires_at).toLocaleDateString('en-US', { dateStyle: 'medium' })} (raw token stored as SHA-256 hash).`
-                            : 'Active with no expiration date (raw token stored as SHA-256 hash).'}
-                      </p>
-                    </div>
-
-                    {isWritable ? (
-                      <div className="flex flex-wrap items-center gap-2">
-                        <div className="flex items-center gap-1.5">
-                          <label
-                            htmlFor={`expiry-input-${group.id}`}
-                            className="text-muted-foreground text-xs"
-                          >
-                            Expiry:
-                          </label>
-                          <Input
-                            id={`expiry-input-${group.id}`}
-                            data-testid={`inv-expiry-input-${group.id}`}
-                            type="date"
-                            value={currentExpiryDraft}
-                            onChange={(event) =>
-                              setExpiryDraftByGroupId((prev) => ({
-                                ...prev,
-                                [group.id]: event.target.value,
-                              }))
-                            }
-                            className="h-8 w-36 text-xs"
-                          />
-                        </div>
-
-                        {activeInvitation ? (
+                      {isWritable ? (
+                        <div className="flex flex-wrap gap-1.5">
                           <Button
                             type="button"
                             variant="outline"
                             size="sm"
-                            disabled={updateInvitationMetaMutation.isPending}
+                            onClick={() => {
+                              setAddingGuestForGroupId(isAddingGuest ? null : group.id);
+                              setEditingGroupId(null);
+                            }}
+                            data-testid={`add-guest-to-group-${group.id}`}
+                          >
+                            <UserPlus className="size-3.5" aria-hidden="true" />
+                            Add Guest
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              setEditingGroupId(isEditingGroup ? null : group.id);
+                              setAddingGuestForGroupId(null);
+                            }}
+                            data-testid={`edit-household-${group.id}`}
+                          >
+                            <Pencil className="size-3.5" aria-hidden="true" />
+                            Edit
+                          </Button>
+                          {isConfirmingDelete ? (
+                            <>
+                              <Button
+                                type="button"
+                                variant="destructive"
+                                size="sm"
+                                disabled={deleteGroupMutation.isPending}
+                                onClick={() => deleteGroupMutation.mutate(group.id)}
+                                data-testid={`confirm-delete-household-${group.id}`}
+                              >
+                                Confirm Delete
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setConfirmDeleteGroupId(null)}
+                              >
+                                Cancel
+                              </Button>
+                            </>
+                          ) : (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setConfirmDeleteGroupId(group.id)}
+                              data-testid={`delete-household-${group.id}`}
+                            >
+                              <Trash2 className="size-3.5" aria-hidden="true" />
+                              Delete
+                            </Button>
+                          )}
+                        </div>
+                      ) : null}
+                    </div>
+                  </CardHeader>
+
+                  <CardContent className="space-y-4">
+                    {isWritable && isEditingGroup ? (
+                      <HouseholdEditorPanel
+                        mode="edit"
+                        initialValues={{
+                          displayName: group.display_name,
+                          maxAttendees: group.max_attendees,
+                          notes: group.notes,
+                        }}
+                        isSubmitting={updateGroupMutation.isPending}
+                        errorMessage={
+                          updateGroupMutation.isError
+                            ? translateGuestError(updateGroupMutation.error).message
+                            : null
+                        }
+                        onSubmitValues={async (values) => {
+                          await updateGroupMutation.mutateAsync({ groupId: group.id, values });
+                        }}
+                        onCancel={() => setEditingGroupId(null)}
+                      />
+                    ) : null}
+
+                    {isWritable && isAddingGuest ? (
+                      <GuestMemberEditorPanel
+                        mode="create"
+                        householdName={group.display_name}
+                        isSubmitting={createGuestMutation.isPending}
+                        errorMessage={
+                          createGuestMutation.isError
+                            ? translateGuestError(createGuestMutation.error).message
+                            : null
+                        }
+                        onSubmitValues={async (values) => {
+                          await createGuestMutation.mutateAsync({
+                            groupId: group.id,
+                            values,
+                            sortOrder: guests.length,
+                          });
+                        }}
+                        onCancel={() => setAddingGuestForGroupId(null)}
+                      />
+                    ) : null}
+
+                    {/* Household Members Table / List */}
+                    <div className="space-y-2">
+                      {guests.length === 0 ? (
+                        <p className="text-muted-foreground text-xs italic">
+                          No individual guests listed in this household yet.
+                        </p>
+                      ) : (
+                        <ul className="divide-y rounded-lg border">
+                          {guests.map((guest: GuestRow) => {
+                            const isEditingThisGuest = editingGuestId === guest.id;
+                            return (
+                              <li
+                                key={guest.id}
+                                data-testid={`guest-row-${guest.id}`}
+                                className="p-3 text-sm"
+                              >
+                                {isWritable && isEditingThisGuest ? (
+                                  <GuestMemberEditorPanel
+                                    mode="edit"
+                                    householdName={group.display_name}
+                                    initialValues={{
+                                      firstName: guest.first_name,
+                                      lastName: guest.last_name,
+                                      email: guest.email,
+                                      phone: guest.phone,
+                                      side: guest.side,
+                                      isChild: guest.is_child,
+                                      dietaryNotes: guest.dietary_notes,
+                                    }}
+                                    isSubmitting={updateGuestMutation.isPending}
+                                    errorMessage={
+                                      updateGuestMutation.isError
+                                        ? translateGuestError(updateGuestMutation.error).message
+                                        : null
+                                    }
+                                    onSubmitValues={async (values) => {
+                                      await updateGuestMutation.mutateAsync({
+                                        groupId: group.id,
+                                        guestId: guest.id,
+                                        values,
+                                      });
+                                    }}
+                                    onCancel={() => setEditingGuestId(null)}
+                                  />
+                                ) : (
+                                  <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+                                    <div className="space-y-0.5">
+                                      <div className="flex flex-wrap items-center gap-2">
+                                        <span className="font-medium">
+                                          {guest.first_name} {guest.last_name}
+                                        </span>
+                                        <Badge variant="outline" className="text-[11px]">
+                                          {GUEST_SIDE_LABELS[guest.side]}
+                                        </Badge>
+                                        {guest.is_child ? (
+                                          <Badge variant="secondary" className="text-[11px]">
+                                            Child
+                                          </Badge>
+                                        ) : null}
+                                        {guest.dietary_notes ? (
+                                          <Badge variant="outline" className="text-[11px]">
+                                            Dietary: {guest.dietary_notes}
+                                          </Badge>
+                                        ) : null}
+                                      </div>
+                                      {guest.email || guest.phone ? (
+                                        <p className="text-muted-foreground text-xs">
+                                          {[guest.email, guest.phone].filter(Boolean).join(' · ')}
+                                        </p>
+                                      ) : null}
+                                    </div>
+
+                                    {isWritable ? (
+                                      <div className="flex items-center gap-1">
+                                        <Button
+                                          type="button"
+                                          variant="ghost"
+                                          size="sm"
+                                          onClick={() => setEditingGuestId(guest.id)}
+                                          data-testid={`edit-guest-${guest.id}`}
+                                        >
+                                          Edit
+                                        </Button>
+                                        <Button
+                                          type="button"
+                                          variant="ghost"
+                                          size="sm"
+                                          disabled={deleteGuestMutation.isPending}
+                                          onClick={() =>
+                                            deleteGuestMutation.mutate({
+                                              groupId: group.id,
+                                              guestId: guest.id,
+                                            })
+                                          }
+                                          data-testid={`delete-guest-${guest.id}`}
+                                        >
+                                          Remove
+                                        </Button>
+                                      </div>
+                                    ) : null}
+                                  </div>
+                                )}
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+                    </div>
+
+                    {/* Invitation Token & QR Lifecycle Bar */}
+                    <div
+                      data-testid={`invitation-controls-${group.id}`}
+                      className="bg-muted/30 flex flex-col justify-between gap-3 rounded-lg border p-3 lg:flex-row lg:items-center"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="flex items-center gap-1.5 text-xs font-semibold">
+                            <KeyRound className="text-primary size-3.5" aria-hidden="true" />
+                            Household /i/… Access
+                          </span>
+                          {!activeInvitation ? (
+                            <Badge variant="outline" data-testid={`inv-status-${group.id}`}>
+                              No Active Link
+                            </Badge>
+                          ) : isInvitationExpired ? (
+                            <Badge variant="destructive" data-testid={`inv-status-${group.id}`}>
+                              Expired
+                            </Badge>
+                          ) : (
+                            <Badge variant="secondary" data-testid={`inv-status-${group.id}`}>
+                              Active SHA-256 Link
+                            </Badge>
+                          )}
+
+                          {activeInvitation ? (
+                            <Badge variant="outline">
+                              {INVITATION_DELIVERY_LABELS[activeInvitation.delivery_status]}
+                            </Badge>
+                          ) : null}
+
+                          {revokedCount > 0 ? (
+                            <span className="text-muted-foreground text-[11px]">
+                              ({revokedCount} prior revoked)
+                            </span>
+                          ) : null}
+                        </div>
+
+                        <p className="text-muted-foreground text-xs">
+                          {!activeInvitation
+                            ? 'Issue a personal 256-bit link and printable QR code for this household.'
+                            : activeInvitation.expires_at
+                              ? `Expires ${new Date(activeInvitation.expires_at).toLocaleDateString('en-US', { dateStyle: 'medium' })} (raw token stored as SHA-256 hash).`
+                              : 'Active with no expiration date (raw token stored as SHA-256 hash).'}
+                        </p>
+                      </div>
+
+                      {isWritable ? (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <div className="flex items-center gap-1.5">
+                            <label
+                              htmlFor={`expiry-input-${group.id}`}
+                              className="text-muted-foreground text-xs"
+                            >
+                              Expiry:
+                            </label>
+                            <Input
+                              id={`expiry-input-${group.id}`}
+                              data-testid={`inv-expiry-input-${group.id}`}
+                              type="date"
+                              value={currentExpiryDraft}
+                              onChange={(event) =>
+                                setExpiryDraftByGroupId((prev) => ({
+                                  ...prev,
+                                  [group.id]: event.target.value,
+                                }))
+                              }
+                              className="h-8 w-36 text-xs"
+                            />
+                          </div>
+
+                          {activeInvitation ? (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={updateInvitationMetaMutation.isPending}
+                              onClick={() =>
+                                updateInvitationMetaMutation.mutate({
+                                  invitationId: activeInvitation.id,
+                                  deliveryStatus:
+                                    activeInvitation.delivery_status === 'shared'
+                                      ? 'not_shared'
+                                      : 'shared',
+                                  expiresAt: parseDateInputToFutureEndOfDayIso(currentExpiryDraft),
+                                })
+                              }
+                              data-testid={`toggle-shared-${group.id}`}
+                            >
+                              {activeInvitation.delivery_status === 'shared'
+                                ? 'Mark Unshared'
+                                : 'Mark Shared'}
+                            </Button>
+                          ) : null}
+
+                          <Button
+                            type="button"
+                            size="sm"
+                            disabled={issueTokenMutation.isPending}
                             onClick={() =>
-                              updateInvitationMetaMutation.mutate({
-                                invitationId: activeInvitation.id,
-                                deliveryStatus:
-                                  activeInvitation.delivery_status === 'shared'
-                                    ? 'not_shared'
-                                    : 'shared',
+                              issueTokenMutation.mutate({
+                                groupId: group.id,
+                                householdName: group.display_name,
                                 expiresAt: parseDateInputToFutureEndOfDayIso(currentExpiryDraft),
                               })
                             }
-                            data-testid={`toggle-shared-${group.id}`}
+                            data-testid={`issue-invitation-${group.id}`}
                           >
-                            {activeInvitation.delivery_status === 'shared'
-                              ? 'Mark Unshared'
-                              : 'Mark Shared'}
+                            <RotateCw className="size-3.5" aria-hidden="true" />
+                            {activeInvitation ? 'Rotate Link & QR' : 'Issue Link & QR'}
                           </Button>
-                        ) : null}
 
-                        <Button
-                          type="button"
-                          size="sm"
-                          disabled={issueTokenMutation.isPending}
-                          onClick={() =>
-                            issueTokenMutation.mutate({
-                              groupId: group.id,
-                              householdName: group.display_name,
-                              expiresAt: parseDateInputToFutureEndOfDayIso(currentExpiryDraft),
-                            })
-                          }
-                          data-testid={`issue-invitation-${group.id}`}
-                        >
-                          <RotateCw className="size-3.5" aria-hidden="true" />
-                          {activeInvitation ? 'Rotate Link & QR' : 'Issue Link & QR'}
-                        </Button>
+                          {activeInvitation ? (
+                            <Button
+                              type="button"
+                              variant="destructive"
+                              size="sm"
+                              disabled={revokeTokenMutation.isPending}
+                              onClick={() =>
+                                revokeTokenMutation.mutate({
+                                  groupId: group.id,
+                                  invitationId: activeInvitation.id,
+                                })
+                              }
+                              data-testid={`revoke-invitation-${group.id}`}
+                            >
+                              <ShieldBan className="size-3.5" aria-hidden="true" />
+                              Revoke
+                            </Button>
+                          ) : null}
+                        </div>
+                      ) : null}
+                    </div>
 
-                        {activeInvitation ? (
+                    {isWritable && activeInvitation && !isInvitationExpired && savedRawToken ? (
+                      <div
+                        data-testid={`saved-invitation-bar-${group.id}`}
+                        className="flex flex-col justify-between gap-2.5 rounded-lg border border-emerald-600/30 bg-emerald-500/5 px-3 py-2.5 sm:flex-row sm:items-center"
+                      >
+                        <div className="flex flex-wrap items-center gap-2 text-xs">
+                          <Link2 className="size-3.5 text-emerald-700" aria-hidden="true" />
+                          <span className="font-medium">Invitation link saved on this browser</span>
+                          <span className="text-muted-foreground hidden sm:inline">
+                            &middot; Not synced across devices
+                          </span>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <Button
                             type="button"
-                            variant="destructive"
+                            variant="outline"
                             size="sm"
-                            disabled={revokeTokenMutation.isPending}
                             onClick={() =>
-                              revokeTokenMutation.mutate({
-                                groupId: group.id,
-                                invitationId: activeInvitation.id,
-                              })
+                              void handleCopySavedLink(activeInvitation.id, savedRawToken)
                             }
-                            data-testid={`revoke-invitation-${group.id}`}
+                            data-testid={`copy-saved-link-${group.id}`}
                           >
-                            <ShieldBan className="size-3.5" aria-hidden="true" />
-                            Revoke
+                            {copiedInvitationId === activeInvitation.id ? (
+                              <>
+                                <Check className="size-3.5" aria-hidden="true" />
+                                Copied
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="size-3.5" aria-hidden="true" />
+                                Copy Link
+                              </>
+                            )}
                           </Button>
-                        ) : null}
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() =>
+                              setOneTimeQrState(
+                                isQrCardOpenForGroup
+                                  ? null
+                                  : {
+                                      invitationId: activeInvitation.id,
+                                      groupId: group.id,
+                                      householdName: group.display_name,
+                                      rawToken: savedRawToken,
+                                      expiresAt: activeInvitation.expires_at,
+                                      isReopened: true,
+                                    },
+                              )
+                            }
+                            data-testid={`toggle-saved-qr-${group.id}`}
+                          >
+                            <QrCode className="size-3.5" aria-hidden="true" />
+                            {isQrCardOpenForGroup ? 'Hide Link & QR' : 'Show Link & QR'}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              removeSavedInvitationToken(
+                                userId,
+                                workspaceId,
+                                wedding.id,
+                                activeInvitation.id,
+                              );
+                              setSavedLinksRevision((prev) => prev + 1);
+                              if (oneTimeQrState?.invitationId === activeInvitation.id) {
+                                setOneTimeQrState(null);
+                              }
+                            }}
+                            data-testid={`forget-saved-link-${group.id}`}
+                          >
+                            Forget
+                          </Button>
+                        </div>
                       </div>
                     ) : null}
-                  </div>
-                </CardContent>
-              </Card>
+                  </CardContent>
+                </Card>
+
+                {isQrCardOpenForGroup && oneTimeQrState ? (
+                  <IssuedInvitationQrCard
+                    householdName={oneTimeQrState.householdName}
+                    rawToken={oneTimeQrState.rawToken}
+                    expiresAt={oneTimeQrState.expiresAt}
+                    isSavedLocally={Boolean(
+                      savedTokensByInvitationId[oneTimeQrState.invitationId.toLowerCase()],
+                    )}
+                    isReopened={Boolean(oneTimeQrState.isReopened)}
+                    onDismiss={() => setOneTimeQrState(null)}
+                  />
+                ) : null}
+              </div>
             );
           })}
         </div>

@@ -150,7 +150,8 @@ export function SectionEditorDispatcher({
           </div>
           <p className="text-muted-foreground text-xs">{registryEntry.description}</p>
           <p className="text-muted-foreground text-[11px]">
-            Formatting supported in text fields: <code className="rounded bg-muted px-1">**bold**</code>,{' '}
+            Formatting supported in text fields:{' '}
+            <code className="rounded bg-muted px-1">**bold**</code>,{' '}
             <code className="rounded bg-muted px-1">*italic*</code>,{' '}
             <code className="rounded bg-muted px-1">~~strike~~</code>,{' '}
             <code className="rounded bg-muted px-1">`highlight`</code>,{' '}
@@ -227,6 +228,9 @@ export function SectionEditorDispatcher({
           key={editorKey}
           content={section.content}
           canEdit={canEdit}
+          workspaceId={workspaceId}
+          weddingId={weddingId}
+          client={client}
           onValidChange={(content) =>
             onUpdateSection({ ...section, content: mergeContentPreservingStyle(content) })
           }

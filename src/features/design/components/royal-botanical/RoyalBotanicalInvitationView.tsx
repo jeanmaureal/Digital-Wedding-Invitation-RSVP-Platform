@@ -60,14 +60,7 @@ function computeCountdown(eventDateIso: string | null): CountdownParts | null {
   if (!match) {
     return null;
   }
-  const targetMs = Date.UTC(
-    Number(match[1]),
-    Number(match[2]) - 1,
-    Number(match[3]),
-    15,
-    0,
-    0,
-  );
+  const targetMs = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 15, 0, 0);
   const diffMs = Math.max(0, targetMs - Date.now());
   const totalSeconds = Math.floor(diffMs / 1000);
   const days = Math.floor(totalSeconds / 86400);
@@ -101,22 +94,23 @@ function formatFullWeekdayDate(eventDateIso: string | null): string {
   }
 }
 
-const KNOWN_SWATCH_LABELS: Readonly<Record<string, { readonly name: string; readonly note: string }>> =
-  {
-    '#3E4C30': { name: 'Olive Green', note: 'RICH BOTANICAL' },
-    '#3B482D': { name: 'Olive Green', note: 'RICH BOTANICAL' },
-    '#4F6F58': { name: 'Forest Sage', note: 'BOTANICAL LEAF' },
-    '#7E8E72': { name: 'Sage Green', note: 'SOFT FOLIAGE' },
-    '#87987A': { name: 'Sage Green', note: 'SOFT FOLIAGE' },
-    '#DDD6C3': { name: 'Warm Beige', note: 'IVORY SILK' },
-    '#E5DEC9': { name: 'Warm Beige', note: 'IVORY SILK' },
-    '#C8B6A6': { name: 'Warm Champagne', note: 'IVORY SILK' },
-    '#EFE094': { name: 'Butter Yellow', note: 'GOLDEN PETAL' },
-    '#F3E49D': { name: 'Butter Yellow', note: 'GOLDEN PETAL' },
-    '#C2A65A': { name: 'Antique Gold', note: 'LUSTROUS ACCENT' },
-    '#8D7B68': { name: 'Warm Taupe', note: 'EARTH TONE' },
-    '#4A403A': { name: 'Deep Espresso', note: 'CLASSIC INK' },
-  };
+const KNOWN_SWATCH_LABELS: Readonly<
+  Record<string, { readonly name: string; readonly note: string }>
+> = {
+  '#3E4C30': { name: 'Olive Green', note: 'RICH BOTANICAL' },
+  '#3B482D': { name: 'Olive Green', note: 'RICH BOTANICAL' },
+  '#4F6F58': { name: 'Forest Sage', note: 'BOTANICAL LEAF' },
+  '#7E8E72': { name: 'Sage Green', note: 'SOFT FOLIAGE' },
+  '#87987A': { name: 'Sage Green', note: 'SOFT FOLIAGE' },
+  '#DDD6C3': { name: 'Warm Beige', note: 'IVORY SILK' },
+  '#E5DEC9': { name: 'Warm Beige', note: 'IVORY SILK' },
+  '#C8B6A6': { name: 'Warm Champagne', note: 'IVORY SILK' },
+  '#EFE094': { name: 'Butter Yellow', note: 'GOLDEN PETAL' },
+  '#F3E49D': { name: 'Butter Yellow', note: 'GOLDEN PETAL' },
+  '#C2A65A': { name: 'Antique Gold', note: 'LUSTROUS ACCENT' },
+  '#8D7B68': { name: 'Warm Taupe', note: 'EARTH TONE' },
+  '#4A403A': { name: 'Deep Espresso', note: 'CLASSIC INK' },
+};
 
 function describeSwatch(hex: string): { readonly name: string; readonly note: string } {
   const normalized = hex.trim().toUpperCase();
@@ -230,7 +224,9 @@ function RoyalHeroCard({
             <RichMarkdownText
               text={
                 content.eyebrow ||
-                'TOGETHER WITH THEIR BELOVED FAMILIES, WE INVITE YOU TO CELEBRATE THE MARRIAGE OF'
+                (content.celebrationSubtitle.trim()
+                  ? 'TOGETHER WITH THEIR FAMILIES'
+                  : 'YOU ARE CORDIALLY INVITED TO THE WEDDING OF')
               }
             />
           </p>
@@ -277,29 +273,35 @@ function RoyalHeroCard({
 
           {/* Personalized Seat Reservation Pill (butter-yellow + pearls) */}
           {household ? (
-            <div className="space-y-1.5 pt-1">
-              <div
-                data-testid="rb-reserved-seats-pill"
-                className="inline-flex items-center gap-3 rounded-full border px-5 py-2 text-[10px] font-semibold tracking-[0.22em] uppercase text-[#3A472C] shadow-xs sm:px-6 sm:text-xs"
-                style={{
-                  backgroundColor: '#FAF2CE',
-                  borderColor: '#DFC97B',
-                }}
-              >
-                <span className="rb-pearl rb-pearl-xs" aria-hidden="true" />
-                <span>
-                  WE HAVE RESERVED{' '}
-                  <strong className="underline decoration-[#C2A65A] underline-offset-4">
-                    {household.maxAttendees}{' '}
-                    {household.maxAttendees === 1 ? 'SEAT' : 'SEATS'}
-                  </strong>{' '}
-                  IN YOUR HONOR
-                </span>
-                <span className="rb-pearl rb-pearl-xs" aria-hidden="true" />
+            <div className="space-y-4 pt-1">
+              {content.celebrationSubtitle.trim() ? (
+                <p className="mx-auto max-w-md text-[10px] font-semibold tracking-[0.22em] uppercase text-[#66705A] sm:text-[11px]">
+                  <RichMarkdownText text={content.celebrationSubtitle} />
+                </p>
+              ) : null}
+              <div className="space-y-1.5">
+                <div
+                  data-testid="rb-reserved-seats-pill"
+                  className="inline-flex items-center gap-3 rounded-full border px-5 py-2 text-[10px] font-semibold tracking-[0.22em] uppercase text-[#3A472C] shadow-xs sm:px-6 sm:text-xs"
+                  style={{
+                    backgroundColor: '#FAF2CE',
+                    borderColor: '#DFC97B',
+                  }}
+                >
+                  <span className="rb-pearl rb-pearl-xs" aria-hidden="true" />
+                  <span>
+                    WE HAVE RESERVED{' '}
+                    <strong className="underline decoration-[#C2A65A] underline-offset-4">
+                      {household.maxAttendees} {household.maxAttendees === 1 ? 'SEAT' : 'SEATS'}
+                    </strong>{' '}
+                    IN YOUR HONOR
+                  </span>
+                  <span className="rb-pearl rb-pearl-xs" aria-hidden="true" />
+                </div>
+                <p className="text-xs italic text-[#69705E]">
+                  Especially for {household.displayName}
+                </p>
               </div>
-              <p className="text-xs italic text-[#69705E]">
-                Specially prepared for {household.displayName}
-              </p>
             </div>
           ) : content.celebrationSubtitle ? (
             <div className="pt-1">
@@ -323,8 +325,7 @@ function RoyalHeroCard({
             aria-hidden="true"
             className="mx-auto h-px w-full max-w-md"
             style={{
-              background:
-                'linear-gradient(90deg, transparent, rgba(194,166,90,0.45), transparent)',
+              background: 'linear-gradient(90deg, transparent, rgba(194,166,90,0.45), transparent)',
             }}
           />
 
@@ -340,7 +341,7 @@ function RoyalHeroCard({
               {fullDateLabel}
             </p>
 
-            {(venueName || venueLocation) ? (
+            {venueName || venueLocation ? (
               <>
                 <div aria-hidden="true" className="flex items-center justify-center gap-2 py-0.5">
                   <span className="h-px w-6 bg-[#DFD2AE]" />
@@ -356,9 +357,7 @@ function RoyalHeroCard({
                   </p>
                 ) : null}
                 {venueLocation ? (
-                  <p className="text-xs tracking-wide text-[#6E7663] sm:text-sm">
-                    {venueLocation}
-                  </p>
+                  <p className="text-xs tracking-wide text-[#6E7663] sm:text-sm">{venueLocation}</p>
                 ) : null}
               </>
             ) : null}
@@ -368,8 +367,7 @@ function RoyalHeroCard({
             aria-hidden="true"
             className="mx-auto h-px w-full max-w-md"
             style={{
-              background:
-                'linear-gradient(90deg, transparent, rgba(194,166,90,0.45), transparent)',
+              background: 'linear-gradient(90deg, transparent, rgba(194,166,90,0.45), transparent)',
             }}
           />
 
@@ -547,9 +545,7 @@ function RoyalOurStoryCard({
           onClick={onOpenFullStory}
           className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#D8C58E] bg-[#FBF9F2] px-5 py-2 text-[10px] font-semibold tracking-[0.2em] uppercase text-[#4B583D] transition-colors hover:bg-[#F3ECD6]"
         >
-          <span>
-            {totalPhotos > 1 ? `View Galleries (${totalPhotos})` : 'View Full Story'}
-          </span>
+          <span>{totalPhotos > 1 ? `View Gallery (${totalPhotos})` : 'View Full Story'}</span>
         </button>
       ) : null}
     </div>
@@ -565,7 +561,7 @@ function RoyalOurStoryCard({
     >
       <div className="space-y-2 text-center">
         <p className="text-[10px] font-semibold tracking-[0.28em] uppercase text-[#B5974B]">
-          CHAPTERS OF FOREVER
+          CHAPTERS OF A LIFETIME
         </p>
         <h2
           className="text-3xl font-normal text-[#2F3A26] sm:text-4xl"
@@ -634,9 +630,7 @@ function RoyalOurStoryCard({
                 onClick={onOpenFullStory}
                 className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#D8C58E] bg-[#FBF9F2] px-6 py-2.5 text-[10px] font-semibold tracking-[0.2em] uppercase text-[#4B583D] transition-colors hover:bg-[#F3ECD6]"
               >
-                <span>
-                  {totalPhotos > 1 ? `View Galleries (${totalPhotos})` : 'View Full Story'}
-                </span>
+                <span>{totalPhotos > 1 ? `View Gallery (${totalPhotos})` : 'View Full Story'}</span>
               </button>
             </div>
           ) : null}
@@ -676,19 +670,19 @@ function RoyalVenueCard({
     content.ceremonyVenueName.trim() ||
     content.receptionVenueName.trim() ||
     'Venue details forthcoming';
-  const primaryAddress =
-    content.ceremonyAddress.trim() || content.receptionAddress.trim();
+  const primaryAddress = content.ceremonyAddress.trim() || content.receptionAddress.trim();
   const hasSeparateReception =
     !content.sameLocation &&
     content.receptionVenueName.trim().length > 0 &&
     content.receptionVenueName.trim().toLowerCase() !==
       content.ceremonyVenueName.trim().toLowerCase();
+  const venueImages = content.images ?? [];
 
   return (
     <section
       id="rb-section-venue_travel"
       data-testid="invitation-section-venue_travel"
-      className="flex h-full flex-col justify-between rounded-[26px] border bg-[#FBF9F2] p-7 text-left shadow-[0_14px_38px_-18px_rgba(47,58,38,0.14)] sm:p-9"
+      className="flex flex-col rounded-[26px] border bg-[#FBF9F2] p-7 text-left shadow-[0_14px_38px_-18px_rgba(47,58,38,0.14)] sm:p-9"
       style={{ borderColor: '#E5DBC0', ...style }}
     >
       <div className="space-y-4">
@@ -712,9 +706,7 @@ function RoyalVenueCard({
           >
             {primaryName}
           </h2>
-          {primaryAddress ? (
-            <p className="text-sm text-[#69705E]">{primaryAddress}</p>
-          ) : null}
+          {primaryAddress ? <p className="text-sm text-[#69705E]">{primaryAddress}</p> : null}
         </div>
 
         {hasSeparateReception ? (
@@ -733,6 +725,45 @@ function RoyalVenueCard({
             multiline
             className="space-y-2.5 text-sm leading-relaxed text-[#5E6753]"
           />
+        ) : null}
+
+        {venueImages.length > 0 ? (
+          <div
+            data-testid="venue-photo-gallery"
+            className={`grid pt-1 ${
+              venueImages.length <= 2 ? 'grid-cols-1 gap-3' : 'grid-cols-2 gap-2.5'
+            }`}
+          >
+            {venueImages.map((img, idx) => {
+              const isFeaturedSpan =
+                venueImages.length >= 3 && venueImages.length % 2 === 1 && idx === 0;
+              const isWideAspect = venueImages.length <= 2 || isFeaturedSpan;
+
+              return (
+                <figure
+                  key={img.id}
+                  data-testid={`venue-photo-item-${idx}`}
+                  className={`overflow-hidden rounded-2xl border border-[#E4DABF] bg-[#F8F5EB] p-1.5 ${
+                    isFeaturedSpan ? 'col-span-2' : ''
+                  }`}
+                >
+                  <img
+                    src={img.url}
+                    alt={img.alt || primaryName || `Venue photo ${idx + 1}`}
+                    loading="lazy"
+                    className={`w-full rounded-xl object-cover ${
+                      isWideAspect ? 'aspect-[16/10]' : 'aspect-[4/3]'
+                    }`}
+                  />
+                  {img.alt ? (
+                    <figcaption className="px-1.5 pt-1.5 text-[11px] italic text-[#69705E]">
+                      {img.alt}
+                    </figcaption>
+                  ) : null}
+                </figure>
+              );
+            })}
+          </div>
         ) : null}
 
         {content.accommodations.length > 0 ? (
@@ -805,7 +836,7 @@ function RoyalScheduleCard({
     <section
       id="rb-section-event_schedule"
       data-testid="invitation-section-event_schedule"
-      className="flex h-full flex-col rounded-[26px] border bg-[#FBF9F2] p-7 text-left shadow-[0_14px_38px_-18px_rgba(47,58,38,0.14)] sm:p-9"
+      className="flex flex-col rounded-[26px] border bg-[#FBF9F2] p-7 text-left shadow-[0_14px_38px_-18px_rgba(47,58,38,0.14)] sm:p-9"
       style={{ borderColor: '#E5DBC0', ...style }}
     >
       <div className="space-y-4">
@@ -835,10 +866,7 @@ function RoyalScheduleCard({
         <ol className="relative mt-4 space-y-5 pl-7 before:absolute before:top-2 before:bottom-2 before:left-[7px] before:w-px before:bg-[#D8C58E]">
           {content.items.map((item, index) => (
             <li key={`${item.timeLabel}-${index}`} className="relative">
-              <span
-                aria-hidden="true"
-                className="rb-pearl rb-pearl-sm absolute top-1 -left-7"
-              />
+              <span aria-hidden="true" className="rb-pearl rb-pearl-sm absolute top-1 -left-7" />
               <p className="text-[11px] font-semibold tracking-[0.16em] uppercase text-[#B5974B]">
                 {item.timeLabel}
               </p>
@@ -1053,7 +1081,7 @@ export function RoyalBotanicalInvitationView({
       renderedBlocks.push(
         <div
           key={`pair-${current.id}-${next.id}`}
-          className={`mx-auto grid w-full max-w-4xl gap-6 ${isMobileFrame ? 'grid-cols-1' : 'md:grid-cols-2'}`}
+          className={`mx-auto grid w-full max-w-4xl items-start gap-6 ${isMobileFrame ? 'grid-cols-1' : 'md:grid-cols-2'}`}
         >
           {current.sectionType === 'venue_travel' ? (
             <RoyalVenueCard content={current.content} style={firstStyle} />

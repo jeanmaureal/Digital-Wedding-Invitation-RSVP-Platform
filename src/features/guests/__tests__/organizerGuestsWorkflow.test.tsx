@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as organizerGuestsApi from '@/features/guests/api/organizerGuestsApi';
+import { getSavedInvitationLinksStorageKey } from '@/features/guests/utils/savedInvitationLinkStorage';
 import { WeddingGuestDirectoryManager } from '@/features/guests/components/WeddingGuestDirectoryManager';
 import type {
   SafeInvitationRow,
@@ -31,6 +32,7 @@ const TEST_WEDDING: Tables<'weddings'> = {
 };
 
 afterEach(() => {
+  window.localStorage.clear();
   vi.restoreAllMocks();
 });
 
@@ -169,7 +171,7 @@ describe('WeddingGuestDirectoryManager — Households, CSV Import, QR Issuance &
       defaultOptions: { queries: { retry: false } },
     });
 
-    render(
+    const { unmount } = render(
       <QueryClientProvider client={queryClient}>
         <WeddingGuestDirectoryManager
           userId={TEST_USER_ID}
@@ -188,13 +190,17 @@ describe('WeddingGuestDirectoryManager — Households, CSV Import, QR Issuance &
     expect(await screen.findByTestId('csv-validation-ready')).toBeInTheDocument();
     await user.click(screen.getByTestId('csv-commit-import-button'));
 
-    expect(await screen.findByTestId(`household-card-${groupId}`)).toBeInTheDocument();
+    const householdCard = await screen.findByTestId(`household-card-${groupId}`);
+    expect(householdCard).toBeInTheDocument();
     expect(screen.getByTestId('metric-total-households')).toHaveTextContent('1');
     expect(screen.getByTestId('metric-total-capacity')).toHaveTextContent('4');
 
-    // Issue 256-bit link & vector QR code
+    // Issue 256-bit link & vector QR code -> rendered directly after this household card
     await user.click(screen.getByTestId(`issue-invitation-${groupId}`));
-    expect(await screen.findByTestId('issued-invitation-qr-card')).toBeInTheDocument();
+    const qrCard = await screen.findByTestId('issued-invitation-qr-card');
+    expect(qrCard).toBeInTheDocument();
+    expect(householdCard.nextElementSibling).toBe(qrCard);
+    expect(screen.getByTestId(`saved-invitation-bar-${groupId}`)).toBeInTheDocument();
 
     const urlInput = screen.getByTestId('issued-invitation-url-input') as HTMLInputElement;
     expect(urlInput.value).toContain(`/i/${issuedRawToken}`);
@@ -202,10 +208,45 @@ describe('WeddingGuestDirectoryManager — Households, CSV Import, QR Issuance &
     const qrWrapper = screen.getByTestId('issued-invitation-qr-svg');
     expect(qrWrapper.querySelector('svg')).not.toBeNull();
 
-    // Revoke link -> hides one-time QR card and marks household No Active Link
+    // Dismiss QR card -> saved-link bar stays visible on the household card
+    await user.click(screen.getByTestId('dismiss-issued-qr-button'));
+    expect(screen.queryByTestId('issued-invitation-qr-card')).not.toBeInTheDocument();
+    expect(screen.getByTestId(`saved-invitation-bar-${groupId}`)).toBeInTheDocument();
+
+    // Reload / remount directory -> saved link remains available on this browser and can be reopened
+    unmount();
+    const freshQueryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={freshQueryClient}>
+        <WeddingGuestDirectoryManager
+          userId={TEST_USER_ID}
+          workspaceId={TEST_WORKSPACE_ID}
+          callerRole="editor"
+          wedding={TEST_WEDDING}
+        />
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByTestId(`saved-invitation-bar-${groupId}`)).toBeInTheDocument();
+    await user.click(screen.getByTestId(`toggle-saved-qr-${groupId}`));
+    const reopenedQrCard = await screen.findByTestId('issued-invitation-qr-card');
+    expect(reopenedQrCard).toHaveTextContent('Saved Link (This Browser)');
+    expect((screen.getByTestId('issued-invitation-url-input') as HTMLInputElement).value).toContain(
+      `/i/${issuedRawToken}`,
+    );
+
+    // Revoke link -> hides QR card, removes saved-link bar, clears localStorage, and marks household No Active Link
     await user.click(screen.getByTestId(`revoke-invitation-${groupId}`));
     expect(await screen.findByTestId(`inv-status-${groupId}`)).toHaveTextContent('No Active Link');
     expect(screen.queryByTestId('issued-invitation-qr-card')).not.toBeInTheDocument();
+    expect(screen.queryByTestId(`saved-invitation-bar-${groupId}`)).not.toBeInTheDocument();
+    expect(
+      window.localStorage.getItem(
+        getSavedInvitationLinksStorageKey(TEST_USER_ID, TEST_WORKSPACE_ID, TEST_WEDDING.id),
+      ),
+    ).toBeNull();
   });
 
   it('enforces strict read-only UX when callerRole is viewer', async () => {

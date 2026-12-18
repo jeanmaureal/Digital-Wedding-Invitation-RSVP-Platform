@@ -117,8 +117,7 @@ function ScrollAnimatedSection({
   children,
 }: ScrollAnimatedSectionProps): JSX.Element {
   const ref = useRef<HTMLDivElement | null>(null);
-  const hasAnyMotion =
-    textMotion !== 'none' || cardMotion !== 'none' || featureMotion !== 'none';
+  const hasAnyMotion = textMotion !== 'none' || cardMotion !== 'none' || featureMotion !== 'none';
 
   const [inView, setInView] = useState<boolean>(() => {
     if (!hasAnyMotion) {
@@ -371,7 +370,6 @@ export function InvitationRenderer({
           wedding={doc.wedding}
           monogramOrder={resolvedTheme.monogramOrder}
           monogramImageUrl={monogramArtwork?.sealImageUrl}
-          eyebrow={heroSection?.sectionType === 'hero' ? heroSection.content.eyebrow : undefined}
           displayDateLabel={
             heroSection?.sectionType === 'hero' ? heroSection.content.displayDateLabel : undefined
           }
@@ -424,8 +422,7 @@ export function InvitationRenderer({
         <>
           {visibleSections.map((section, idx) => {
             const sectionStyle = section.content.style;
-            const cardBorderStyle =
-              sectionStyle?.cardBorderStyle ?? resolvedTheme.cardBorderStyle;
+            const cardBorderStyle = sectionStyle?.cardBorderStyle ?? resolvedTheme.cardBorderStyle;
             const cardTexture = sectionStyle?.cardTexture ?? resolvedTheme.cardTexture;
             const isSectionTransparentFrame =
               cardBorderStyle === 'glass_frosted' || cardBorderStyle === 'minimal_underline';
@@ -540,9 +537,7 @@ export function InvitationRenderer({
       }
     >
       {backdropLayers}
-      <div className={isMobileFrame ? 'mx-auto w-full max-w-[390px]' : 'w-full'}>
-        {articleNode}
-      </div>
+      <div className={isMobileFrame ? 'mx-auto w-full max-w-[390px]' : 'w-full'}>{articleNode}</div>
     </div>
   );
 }

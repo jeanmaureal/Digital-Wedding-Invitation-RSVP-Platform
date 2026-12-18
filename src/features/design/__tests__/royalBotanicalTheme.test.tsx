@@ -70,8 +70,13 @@ describe('Royal Botanical Envelope Theme (<InvitationRenderer />)', () => {
     // 1. Starts in closed envelope state
     const stage = screen.getByTestId('royal-botanical-envelope-stage');
     expect(stage).toHaveAttribute('data-envelope-phase', 'closed');
+    expect(stage).toHaveTextContent('YOU ARE CORDIALLY INVITED TO THE WEDDING OF');
+    expect(stage).not.toHaveTextContent('Together with their families');
+    expect(screen.getByTestId('royal-botanical-sliding-letter')).toHaveTextContent(
+      'THE WEDDING OF',
+    );
     expect(screen.getByTestId('envelope-household-greeting')).toHaveTextContent(
-      'Prepared for The Reyes Family',
+      'For The Reyes Family',
     );
     expect(screen.getByTestId('wax-seal-monogram')).toHaveTextContent('S&J');
     expect(screen.getByTestId('wax-seal-initial-first')).toHaveTextContent('S');
@@ -80,7 +85,7 @@ describe('Royal Botanical Envelope Theme (<InvitationRenderer />)', () => {
     expect(screen.getByTestId('royal-botanical-falling-petals')).toBeInTheDocument();
     expect(screen.queryByTestId('royal-botanical-letter-view')).not.toBeInTheDocument();
 
-    // 2. Click envelope -> smooth opening -> sliding -> zooming -> full detailed page
+    // 2. Click 1 -> opening -> sliding -> rests in 'open' state so user can read the letter
     fireEvent.click(screen.getByTestId('royal-botanical-envelope-button'));
     expect(screen.getByTestId('royal-botanical-envelope-stage')).toHaveAttribute(
       'data-envelope-phase',
@@ -88,7 +93,7 @@ describe('Royal Botanical Envelope Theme (<InvitationRenderer />)', () => {
     );
 
     act(() => {
-      vi.advanceTimersByTime(550);
+      vi.advanceTimersByTime(500);
     });
     expect(screen.getByTestId('royal-botanical-envelope-stage')).toHaveAttribute(
       'data-envelope-phase',
@@ -96,18 +101,37 @@ describe('Royal Botanical Envelope Theme (<InvitationRenderer />)', () => {
     );
 
     act(() => {
-      vi.advanceTimersByTime(800);
+      vi.advanceTimersByTime(650);
     });
+    expect(screen.getByTestId('royal-botanical-envelope-stage')).toHaveAttribute(
+      'data-envelope-phase',
+      'open',
+    );
+    expect(screen.getByText('Tap to View Invitation')).toBeInTheDocument();
+    expect(screen.queryByTestId('royal-botanical-letter-view')).not.toBeInTheDocument();
+
+    // Wait longer without a second click -> stays in 'open' state
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(screen.getByTestId('royal-botanical-envelope-stage')).toHaveAttribute(
+      'data-envelope-phase',
+      'open',
+    );
+    expect(screen.queryByTestId('royal-botanical-letter-view')).not.toBeInTheDocument();
+
+    // 3. Click 2 -> smooth letter zoom-in -> full detailed page
+    fireEvent.click(screen.getByTestId('royal-botanical-envelope-button'));
     expect(screen.getByTestId('royal-botanical-envelope-stage')).toHaveAttribute(
       'data-envelope-phase',
       'zooming',
     );
 
     act(() => {
-      vi.advanceTimersByTime(600);
+      vi.advanceTimersByTime(750);
     });
 
-    // 3. Detailed letter page is now revealed
+    // 4. Detailed letter page is now revealed
     expect(screen.getByTestId('royal-botanical-letter-view')).toBeInTheDocument();
     expect(screen.getByTestId('royal-botanical-topbar')).toBeInTheDocument();
     expect(screen.getByTestId('invitation-hero-headline')).toHaveTextContent('Sherwin');
@@ -115,6 +139,8 @@ describe('Royal Botanical Envelope Theme (<InvitationRenderer />)', () => {
     expect(screen.getByTestId('rb-reserved-seats-pill')).toHaveTextContent(
       'WE HAVE RESERVED 2 SEATS IN YOUR HONOR',
     );
+    expect(screen.getByText('Joyfully invite you to celebrate their wedding')).toBeInTheDocument();
+    expect(screen.getByText('Especially for The Reyes Family')).toBeInTheDocument();
     expect(screen.getByTestId('rb-countdown-rings')).toBeInTheDocument();
     expect(screen.getByTestId('royal-botanical-footer')).toHaveTextContent('Sherwin & Jelly');
     expect(screen.getByTestId('royal-botanical-footer')).toHaveTextContent('JANUARY 25, 2027');
@@ -135,7 +161,8 @@ describe('Royal Botanical Envelope Theme (<InvitationRenderer />)', () => {
         ...baseDoc.theme,
         tokenOverrides: {
           ...baseDoc.theme.tokenOverrides,
-          backgroundImageUrl: 'https://example.supabase.co/storage/v1/object/public/wedding-assets/bg.jpg',
+          backgroundImageUrl:
+            'https://example.supabase.co/storage/v1/object/public/wedding-assets/bg.jpg',
         },
       },
     };
@@ -211,7 +238,9 @@ describe('Royal Botanical Envelope Theme (<InvitationRenderer />)', () => {
         },
       },
     };
-    render(<InvitationRenderer document={fullNamesDoc} viewportMode="desktop" backdropMode="frame" />);
+    render(
+      <InvitationRenderer document={fullNamesDoc} viewportMode="desktop" backdropMode="frame" />,
+    );
 
     const headline = screen.getByTestId('invitation-hero-headline');
     expect(within(headline).getByTestId('rb-hero-monogram-image')).toBeInTheDocument();
@@ -222,5 +251,65 @@ describe('Royal Botanical Envelope Theme (<InvitationRenderer />)', () => {
     expect(within(footer).getByTestId('rb-footer-monogram-image')).toBeInTheDocument();
     expect(footer.querySelector('p.text-3xl')).toBeNull();
     expect(footer).toHaveTextContent('Sherwin & Jelly');
+  });
+
+  it('renders optional venue photos inside the Royal Botanical venue card when configured and hides the gallery when omitted', () => {
+    const baseDoc = buildRoyalBotanicalDoc();
+    const { unmount } = render(
+      <InvitationRenderer document={baseDoc} viewportMode="desktop" backdropMode="frame" />,
+    );
+    expect(screen.queryByTestId('venue-photo-gallery')).not.toBeInTheDocument();
+    unmount();
+
+    const docWithVenuePhotos = {
+      ...baseDoc,
+      sections: baseDoc.sections.map((section) =>
+        section.sectionType === 'venue_travel'
+          ? {
+              ...section,
+              content: {
+                ...section.content,
+                images: [
+                  {
+                    id: 'venue-1',
+                    url: 'https://example.supabase.co/storage/v1/object/public/wedding-assets/venue-1.jpg',
+                    alt: 'Garden ceremony lawn',
+                  },
+                  {
+                    id: 'venue-2',
+                    url: 'https://example.supabase.co/storage/v1/object/public/wedding-assets/venue-2.jpg',
+                    alt: 'Reception pavilion',
+                  },
+                  {
+                    id: 'venue-3',
+                    url: 'https://example.supabase.co/storage/v1/object/public/wedding-assets/venue-3.jpg',
+                    alt: '',
+                  },
+                ],
+              },
+            }
+          : section,
+      ),
+    };
+
+    render(
+      <InvitationRenderer
+        document={docWithVenuePhotos}
+        viewportMode="desktop"
+        backdropMode="frame"
+      />,
+    );
+
+    const gallery = screen.getByTestId('venue-photo-gallery');
+    expect(gallery).toBeInTheDocument();
+    const firstFigure = screen.getByTestId('venue-photo-item-0');
+    expect(firstFigure).toHaveClass('col-span-2');
+    expect(within(firstFigure).getByRole('img', { name: 'Garden ceremony lawn' })).toHaveAttribute(
+      'src',
+      'https://example.supabase.co/storage/v1/object/public/wedding-assets/venue-1.jpg',
+    );
+    expect(within(firstFigure).getByText('Garden ceremony lawn')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Reception pavilion' })).toBeInTheDocument();
+    expect(screen.getByTestId('venue-photo-item-2')).toBeInTheDocument();
   });
 });

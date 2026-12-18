@@ -173,7 +173,11 @@
 /* Text elements */
 [data-section-type][data-text-motion]:not([data-text-motion='none']) :is(h1, h2, blockquote),
 [data-section-type][data-text-motion]:not([data-text-motion='none']) :is(section, header) > div > p,
-[data-section-type][data-text-motion]:not([data-text-motion='none']) :is(section, header) > div > div > p {
+[data-section-type][data-text-motion]:not([data-text-motion='none'])
+  :is(section, header)
+  > div
+  > div
+  > p {
   transition:
     opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1) 60ms,
     transform 0.72s cubic-bezier(0.22, 1, 0.36, 1) 60ms;
@@ -182,47 +186,77 @@
 
 [data-section-type][data-in-view='false'][data-text-motion='fade'] :is(h1, h2, blockquote),
 [data-section-type][data-in-view='false'][data-text-motion='fade'] :is(section, header) > div > p,
-[data-section-type][data-in-view='false'][data-text-motion='fade'] :is(section, header) > div > div > p {
+[data-section-type][data-in-view='false'][data-text-motion='fade']
+  :is(section, header)
+  > div
+  > div
+  > p {
   opacity: 0.12;
 }
 
 [data-section-type][data-in-view='false'][data-text-motion='rise'] :is(h1, h2, blockquote),
 [data-section-type][data-in-view='false'][data-text-motion='rise'] :is(section, header) > div > p,
-[data-section-type][data-in-view='false'][data-text-motion='rise'] :is(section, header) > div > div > p {
+[data-section-type][data-in-view='false'][data-text-motion='rise']
+  :is(section, header)
+  > div
+  > div
+  > p {
   opacity: 0.08;
   transform: translateY(20px);
 }
 
 [data-section-type][data-in-view='false'][data-text-motion='slide_left'] :is(h1, h2, blockquote),
-[data-section-type][data-in-view='false'][data-text-motion='slide_left'] :is(section, header) > div > p,
-[data-section-type][data-in-view='false'][data-text-motion='slide_left'] :is(section, header) > div > div > p {
+[data-section-type][data-in-view='false'][data-text-motion='slide_left']
+  :is(section, header)
+  > div
+  > p,
+[data-section-type][data-in-view='false'][data-text-motion='slide_left']
+  :is(section, header)
+  > div
+  > div
+  > p {
   opacity: 0.08;
   transform: translateX(-24px);
 }
 
 [data-section-type][data-in-view='false'][data-text-motion='slide_right'] :is(h1, h2, blockquote),
-[data-section-type][data-in-view='false'][data-text-motion='slide_right'] :is(section, header) > div > p,
-[data-section-type][data-in-view='false'][data-text-motion='slide_right'] :is(section, header) > div > div > p {
+[data-section-type][data-in-view='false'][data-text-motion='slide_right']
+  :is(section, header)
+  > div
+  > p,
+[data-section-type][data-in-view='false'][data-text-motion='slide_right']
+  :is(section, header)
+  > div
+  > div
+  > p {
   opacity: 0.08;
   transform: translateX(24px);
 }
 
 [data-section-type][data-in-view='false'][data-text-motion='zoom_soft'] :is(h1, h2, blockquote),
-[data-section-type][data-in-view='false'][data-text-motion='zoom_soft'] :is(section, header) > div > p,
-[data-section-type][data-in-view='false'][data-text-motion='zoom_soft'] :is(section, header) > div > div > p {
+[data-section-type][data-in-view='false'][data-text-motion='zoom_soft']
+  :is(section, header)
+  > div
+  > p,
+[data-section-type][data-in-view='false'][data-text-motion='zoom_soft']
+  :is(section, header)
+  > div
+  > div
+  > p {
   opacity: 0.08;
   transform: scale(0.95);
 }
 
 /* Card elements (milestones, schedule items, venue cards, hotels, FAQs) */
-[data-section-type][data-card-motion]:not([data-card-motion='none']) :is(
-  [data-testid^='invitation-story-milestone-'],
-  [data-testid='venue-combined-card'],
-  [data-testid='venue-ceremony-card'],
-  [data-testid='venue-reception-card'],
-  ol > li,
-  dl > div
-) {
+[data-section-type][data-card-motion]:not([data-card-motion='none'])
+  :is(
+    [data-testid^='invitation-story-milestone-'],
+    [data-testid='venue-combined-card'],
+    [data-testid='venue-ceremony-card'],
+    [data-testid='venue-reception-card'],
+    ol > li,
+    dl > div
+  ) {
   transition:
     opacity 0.78s cubic-bezier(0.22, 1, 0.36, 1) 140ms,
     transform 0.78s cubic-bezier(0.22, 1, 0.36, 1) 140ms,
@@ -230,38 +264,94 @@
   will-change: opacity, transform;
 }
 
-[data-section-type][data-card-motion]:not([data-card-motion='none']) :is(ol > li:nth-child(2), dl > div:nth-child(2), [data-testid^='invitation-story-milestone-']:nth-child(2)) {
+[data-section-type][data-card-motion]:not([data-card-motion='none'])
+  :is(
+    ol > li:nth-child(2),
+    dl > div:nth-child(2),
+    [data-testid^='invitation-story-milestone-']:nth-child(2)
+  ) {
   transition-delay: 210ms;
 }
-[data-section-type][data-card-motion]:not([data-card-motion='none']) :is(ol > li:nth-child(3), dl > div:nth-child(3), [data-testid^='invitation-story-milestone-']:nth-child(3)) {
+[data-section-type][data-card-motion]:not([data-card-motion='none'])
+  :is(
+    ol > li:nth-child(3),
+    dl > div:nth-child(3),
+    [data-testid^='invitation-story-milestone-']:nth-child(3)
+  ) {
   transition-delay: 280ms;
 }
-[data-section-type][data-card-motion]:not([data-card-motion='none']) :is(ol > li:nth-child(n + 4), dl > div:nth-child(n + 4), [data-testid^='invitation-story-milestone-']:nth-child(n + 4)) {
+[data-section-type][data-card-motion]:not([data-card-motion='none'])
+  :is(
+    ol > li:nth-child(n + 4),
+    dl > div:nth-child(n + 4),
+    [data-testid^='invitation-story-milestone-']:nth-child(n + 4)
+  ) {
   transition-delay: 340ms;
 }
 
-[data-section-type][data-in-view='false'][data-card-motion='fade'] :is([data-testid^='invitation-story-milestone-'], [data-testid='venue-combined-card'], [data-testid='venue-ceremony-card'], [data-testid='venue-reception-card'], ol > li, dl > div) {
+[data-section-type][data-in-view='false'][data-card-motion='fade']
+  :is(
+    [data-testid^='invitation-story-milestone-'],
+    [data-testid='venue-combined-card'],
+    [data-testid='venue-ceremony-card'],
+    [data-testid='venue-reception-card'],
+    ol > li,
+    dl > div
+  ) {
   opacity: 0.12;
 }
-[data-section-type][data-in-view='false'][data-card-motion='rise'] :is([data-testid^='invitation-story-milestone-'], [data-testid='venue-combined-card'], [data-testid='venue-ceremony-card'], [data-testid='venue-reception-card'], ol > li, dl > div) {
+[data-section-type][data-in-view='false'][data-card-motion='rise']
+  :is(
+    [data-testid^='invitation-story-milestone-'],
+    [data-testid='venue-combined-card'],
+    [data-testid='venue-ceremony-card'],
+    [data-testid='venue-reception-card'],
+    ol > li,
+    dl > div
+  ) {
   opacity: 0.08;
   transform: translateY(24px);
 }
-[data-section-type][data-in-view='false'][data-card-motion='slide_left'] :is([data-testid^='invitation-story-milestone-'], [data-testid='venue-combined-card'], [data-testid='venue-ceremony-card'], [data-testid='venue-reception-card'], ol > li, dl > div) {
+[data-section-type][data-in-view='false'][data-card-motion='slide_left']
+  :is(
+    [data-testid^='invitation-story-milestone-'],
+    [data-testid='venue-combined-card'],
+    [data-testid='venue-ceremony-card'],
+    [data-testid='venue-reception-card'],
+    ol > li,
+    dl > div
+  ) {
   opacity: 0.08;
   transform: translateX(-28px);
 }
-[data-section-type][data-in-view='false'][data-card-motion='slide_right'] :is([data-testid^='invitation-story-milestone-'], [data-testid='venue-combined-card'], [data-testid='venue-ceremony-card'], [data-testid='venue-reception-card'], ol > li, dl > div) {
+[data-section-type][data-in-view='false'][data-card-motion='slide_right']
+  :is(
+    [data-testid^='invitation-story-milestone-'],
+    [data-testid='venue-combined-card'],
+    [data-testid='venue-ceremony-card'],
+    [data-testid='venue-reception-card'],
+    ol > li,
+    dl > div
+  ) {
   opacity: 0.08;
   transform: translateX(28px);
 }
-[data-section-type][data-in-view='false'][data-card-motion='zoom_soft'] :is([data-testid^='invitation-story-milestone-'], [data-testid='venue-combined-card'], [data-testid='venue-ceremony-card'], [data-testid='venue-reception-card'], ol > li, dl > div) {
+[data-section-type][data-in-view='false'][data-card-motion='zoom_soft']
+  :is(
+    [data-testid^='invitation-story-milestone-'],
+    [data-testid='venue-combined-card'],
+    [data-testid='venue-ceremony-card'],
+    [data-testid='venue-reception-card'],
+    ol > li,
+    dl > div
+  ) {
   opacity: 0.08;
   transform: scale(0.94);
 }
 
 /* Feature / media elements (featured photos, CTA buttons, swatches) */
-[data-section-type][data-feature-motion]:not([data-feature-motion='none']) :is(figure, button, a[href], [aria-label='Suggested attire color palette']) {
+[data-section-type][data-feature-motion]:not([data-feature-motion='none'])
+  :is(figure, button, a[href], [aria-label='Suggested attire color palette']) {
   transition:
     opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1) 180ms,
     transform 0.8s cubic-bezier(0.22, 1, 0.36, 1) 180ms,
@@ -269,23 +359,29 @@
   will-change: opacity, transform;
 }
 
-[data-section-type][data-in-view='false'][data-feature-motion='fade'] :is(figure, button, a[href], [aria-label='Suggested attire color palette']) {
+[data-section-type][data-in-view='false'][data-feature-motion='fade']
+  :is(figure, button, a[href], [aria-label='Suggested attire color palette']) {
   opacity: 0.12;
 }
-[data-section-type][data-in-view='false'][data-feature-motion='rise'] :is(figure, button, a[href], [aria-label='Suggested attire color palette']) {
+[data-section-type][data-in-view='false'][data-feature-motion='rise']
+  :is(figure, button, a[href], [aria-label='Suggested attire color palette']) {
   opacity: 0.08;
   transform: translateY(22px);
 }
-[data-section-type][data-in-view='false'][data-feature-motion='slide_left'] :is(figure, button, a[href], [aria-label='Suggested attire color palette']) {
+[data-section-type][data-in-view='false'][data-feature-motion='slide_left']
+  :is(figure, button, a[href], [aria-label='Suggested attire color palette']) {
   opacity: 0.08;
   transform: translateX(-24px);
 }
-[data-section-type][data-in-view='false'][data-feature-motion='slide_right'] :is(figure, button, a[href], [aria-label='Suggested attire color palette']) {
+[data-section-type][data-in-view='false'][data-feature-motion='slide_right']
+  :is(figure, button, a[href], [aria-label='Suggested attire color palette']) {
   opacity: 0.08;
   transform: translateX(24px);
 }
-[data-section-type][data-in-view='false'][data-feature-motion='zoom_soft'] :is(figure, button, a[href], [aria-label='Suggested attire color palette']),
-[data-section-type][data-in-view='false'][data-feature-motion='float'] :is(figure, button, a[href], [aria-label='Suggested attire color palette']) {
+[data-section-type][data-in-view='false'][data-feature-motion='zoom_soft']
+  :is(figure, button, a[href], [aria-label='Suggested attire color palette']),
+[data-section-type][data-in-view='false'][data-feature-motion='float']
+  :is(figure, button, a[href], [aria-label='Suggested attire color palette']) {
   opacity: 0.08;
   transform: scale(0.94) translateY(14px);
 }
@@ -316,7 +412,15 @@
  * `side_ribbon` | `letterpress` | `minimal_underline`)
  * Applies both to inner cards AND to single-card sections (Hero, Dress Code, RSVP Banner).
  * ========================================================================= */
-[data-card-border-style='none'] :is([data-testid^='invitation-story-milestone-'], [data-testid='venue-combined-card'], [data-testid='venue-ceremony-card'], [data-testid='venue-reception-card'], ol > li, dl > div),
+[data-card-border-style='none']
+  :is(
+    [data-testid^='invitation-story-milestone-'],
+    [data-testid='venue-combined-card'],
+    [data-testid='venue-ceremony-card'],
+    [data-testid='venue-reception-card'],
+    ol > li,
+    dl > div
+  ),
 [data-section-type='hero'][data-card-border-style='none'] > header,
 [data-section-type='dress_code'][data-card-border-style='none'] > section,
 [data-section-type='rsvp_banner'][data-card-border-style='none'] > section {
@@ -324,21 +428,45 @@
   border-width: 0 !important;
 }
 
-[data-card-border-style='double'] :is([data-testid^='invitation-story-milestone-'], [data-testid='venue-combined-card'], [data-testid='venue-ceremony-card'], [data-testid='venue-reception-card'], ol > li, dl > div),
+[data-card-border-style='double']
+  :is(
+    [data-testid^='invitation-story-milestone-'],
+    [data-testid='venue-combined-card'],
+    [data-testid='venue-ceremony-card'],
+    [data-testid='venue-reception-card'],
+    ol > li,
+    dl > div
+  ),
 [data-section-type='hero'][data-card-border-style='double'] > header,
 [data-section-type='dress_code'][data-card-border-style='double'] > section,
 [data-section-type='rsvp_banner'][data-card-border-style='double'] > section {
   border: 3px double var(--inv-accent) !important;
 }
 
-[data-card-border-style='dashed'] :is([data-testid^='invitation-story-milestone-'], [data-testid='venue-combined-card'], [data-testid='venue-ceremony-card'], [data-testid='venue-reception-card'], ol > li, dl > div),
+[data-card-border-style='dashed']
+  :is(
+    [data-testid^='invitation-story-milestone-'],
+    [data-testid='venue-combined-card'],
+    [data-testid='venue-ceremony-card'],
+    [data-testid='venue-reception-card'],
+    ol > li,
+    dl > div
+  ),
 [data-section-type='hero'][data-card-border-style='dashed'] > header,
 [data-section-type='dress_code'][data-card-border-style='dashed'] > section,
 [data-section-type='rsvp_banner'][data-card-border-style='dashed'] > section {
   border: 1.5px dashed var(--inv-accent) !important;
 }
 
-[data-card-border-style='gold_foil'] :is([data-testid^='invitation-story-milestone-'], [data-testid='venue-combined-card'], [data-testid='venue-ceremony-card'], [data-testid='venue-reception-card'], ol > li, dl > div),
+[data-card-border-style='gold_foil']
+  :is(
+    [data-testid^='invitation-story-milestone-'],
+    [data-testid='venue-combined-card'],
+    [data-testid='venue-ceremony-card'],
+    [data-testid='venue-reception-card'],
+    ol > li,
+    dl > div
+  ),
 [data-section-type='hero'][data-card-border-style='gold_foil'] > header,
 [data-section-type='dress_code'][data-card-border-style='gold_foil'] > section,
 [data-section-type='rsvp_banner'][data-card-border-style='gold_foil'] > section {
@@ -349,7 +477,15 @@
     0 6px 18px -8px rgb(0 0 0 / 0.16) !important;
 }
 
-[data-card-border-style='corner_accent'] :is([data-testid^='invitation-story-milestone-'], [data-testid='venue-combined-card'], [data-testid='venue-ceremony-card'], [data-testid='venue-reception-card'], ol > li, dl > div),
+[data-card-border-style='corner_accent']
+  :is(
+    [data-testid^='invitation-story-milestone-'],
+    [data-testid='venue-combined-card'],
+    [data-testid='venue-ceremony-card'],
+    [data-testid='venue-reception-card'],
+    ol > li,
+    dl > div
+  ),
 [data-section-type='hero'][data-card-border-style='corner_accent'] > header,
 [data-section-type='dress_code'][data-card-border-style='corner_accent'] > section,
 [data-section-type='rsvp_banner'][data-card-border-style='corner_accent'] > section {
@@ -358,7 +494,15 @@
   border-bottom: 3px solid var(--inv-accent) !important;
 }
 
-[data-card-border-style='elevated_shadow'] :is([data-testid^='invitation-story-milestone-'], [data-testid='venue-combined-card'], [data-testid='venue-ceremony-card'], [data-testid='venue-reception-card'], ol > li, dl > div),
+[data-card-border-style='elevated_shadow']
+  :is(
+    [data-testid^='invitation-story-milestone-'],
+    [data-testid='venue-combined-card'],
+    [data-testid='venue-ceremony-card'],
+    [data-testid='venue-reception-card'],
+    ol > li,
+    dl > div
+  ),
 [data-section-type='hero'][data-card-border-style='elevated_shadow'] > header,
 [data-section-type='dress_code'][data-card-border-style='elevated_shadow'] > section,
 [data-section-type='rsvp_banner'][data-card-border-style='elevated_shadow'] > section {
@@ -368,7 +512,15 @@
     0 4px 10px -4px rgb(0 0 0 / 0.08) !important;
 }
 
-[data-card-border-style='glass_frosted'] :is([data-testid^='invitation-story-milestone-'], [data-testid='venue-combined-card'], [data-testid='venue-ceremony-card'], [data-testid='venue-reception-card'], ol > li, dl > div),
+[data-card-border-style='glass_frosted']
+  :is(
+    [data-testid^='invitation-story-milestone-'],
+    [data-testid='venue-combined-card'],
+    [data-testid='venue-ceremony-card'],
+    [data-testid='venue-reception-card'],
+    ol > li,
+    dl > div
+  ),
 [data-section-type='hero'][data-card-border-style='glass_frosted'] > header,
 [data-section-type='dress_code'][data-card-border-style='glass_frosted'] > section,
 [data-section-type='rsvp_banner'][data-card-border-style='glass_frosted'] > section {
@@ -379,7 +531,15 @@
   box-shadow: 0 8px 24px -8px rgb(0 0 0 / 0.12) !important;
 }
 
-[data-card-border-style='corner_brackets'] :is([data-testid^='invitation-story-milestone-'], [data-testid='venue-combined-card'], [data-testid='venue-ceremony-card'], [data-testid='venue-reception-card'], ol > li, dl > div),
+[data-card-border-style='corner_brackets']
+  :is(
+    [data-testid^='invitation-story-milestone-'],
+    [data-testid='venue-combined-card'],
+    [data-testid='venue-ceremony-card'],
+    [data-testid='venue-reception-card'],
+    ol > li,
+    dl > div
+  ),
 [data-section-type='hero'][data-card-border-style='corner_brackets'] > header,
 [data-section-type='dress_code'][data-card-border-style='corner_brackets'] > section,
 [data-section-type='rsvp_banner'][data-card-border-style='corner_brackets'] > section {
@@ -406,7 +566,15 @@
   background-repeat: no-repeat;
 }
 
-[data-card-border-style='side_ribbon'] :is([data-testid^='invitation-story-milestone-'], [data-testid='venue-combined-card'], [data-testid='venue-ceremony-card'], [data-testid='venue-reception-card'], ol > li, dl > div),
+[data-card-border-style='side_ribbon']
+  :is(
+    [data-testid^='invitation-story-milestone-'],
+    [data-testid='venue-combined-card'],
+    [data-testid='venue-ceremony-card'],
+    [data-testid='venue-reception-card'],
+    ol > li,
+    dl > div
+  ),
 [data-section-type='hero'][data-card-border-style='side_ribbon'] > header,
 [data-section-type='dress_code'][data-card-border-style='side_ribbon'] > section,
 [data-section-type='rsvp_banner'][data-card-border-style='side_ribbon'] > section {
@@ -414,7 +582,15 @@
   border-left: 5px solid var(--inv-accent) !important;
 }
 
-[data-card-border-style='letterpress'] :is([data-testid^='invitation-story-milestone-'], [data-testid='venue-combined-card'], [data-testid='venue-ceremony-card'], [data-testid='venue-reception-card'], ol > li, dl > div),
+[data-card-border-style='letterpress']
+  :is(
+    [data-testid^='invitation-story-milestone-'],
+    [data-testid='venue-combined-card'],
+    [data-testid='venue-ceremony-card'],
+    [data-testid='venue-reception-card'],
+    ol > li,
+    dl > div
+  ),
 [data-section-type='hero'][data-card-border-style='letterpress'] > header,
 [data-section-type='dress_code'][data-card-border-style='letterpress'] > section,
 [data-section-type='rsvp_banner'][data-card-border-style='letterpress'] > section {
@@ -425,7 +601,15 @@
     0 1px 0 rgb(255 255 255 / 0.65) !important;
 }
 
-[data-card-border-style='minimal_underline'] :is([data-testid^='invitation-story-milestone-'], [data-testid='venue-combined-card'], [data-testid='venue-ceremony-card'], [data-testid='venue-reception-card'], ol > li, dl > div),
+[data-card-border-style='minimal_underline']
+  :is(
+    [data-testid^='invitation-story-milestone-'],
+    [data-testid='venue-combined-card'],
+    [data-testid='venue-ceremony-card'],
+    [data-testid='venue-reception-card'],
+    ol > li,
+    dl > div
+  ),
 [data-section-type='hero'][data-card-border-style='minimal_underline'] > header,
 [data-section-type='dress_code'][data-card-border-style='minimal_underline'] > section,
 [data-section-type='rsvp_banner'][data-card-border-style='minimal_underline'] > section {
@@ -443,13 +627,29 @@
  * and card border styles compose cleanly underneath.
  * ========================================================================= */
 [data-card-texture]:not([data-card-texture='none']) > :is(section, header),
-[data-card-texture]:not([data-card-texture='none']) :is([data-testid^='invitation-story-milestone-'], [data-testid='venue-combined-card'], [data-testid='venue-ceremony-card'], [data-testid='venue-reception-card'], ol > li, dl > div) {
+[data-card-texture]:not([data-card-texture='none'])
+  :is(
+    [data-testid^='invitation-story-milestone-'],
+    [data-testid='venue-combined-card'],
+    [data-testid='venue-ceremony-card'],
+    [data-testid='venue-reception-card'],
+    ol > li,
+    dl > div
+  ) {
   position: relative;
   isolation: isolate;
 }
 
 [data-card-texture]:not([data-card-texture='none']) > :is(section, header)::before,
-[data-card-texture]:not([data-card-texture='none']) :is([data-testid^='invitation-story-milestone-'], [data-testid='venue-combined-card'], [data-testid='venue-ceremony-card'], [data-testid='venue-reception-card'], ol > li, dl > div)::before {
+[data-card-texture]:not([data-card-texture='none'])
+  :is(
+    [data-testid^='invitation-story-milestone-'],
+    [data-testid='venue-combined-card'],
+    [data-testid='venue-ceremony-card'],
+    [data-testid='venue-reception-card'],
+    ol > li,
+    dl > div
+  )::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -459,21 +659,46 @@
 }
 
 [data-card-texture]:not([data-card-texture='none']) > :is(section, header) > *,
-[data-card-texture]:not([data-card-texture='none']) :is([data-testid^='invitation-story-milestone-'], [data-testid='venue-combined-card'], [data-testid='venue-ceremony-card'], [data-testid='venue-reception-card'], ol > li, dl > div) > * {
+[data-card-texture]:not([data-card-texture='none'])
+  :is(
+    [data-testid^='invitation-story-milestone-'],
+    [data-testid='venue-combined-card'],
+    [data-testid='venue-ceremony-card'],
+    [data-testid='venue-reception-card'],
+    ol > li,
+    dl > div
+  )
+  > * {
   position: relative;
   z-index: 1;
 }
 
 /* 1. Cotton Rag Paper — organic fine-tooth paper grain */
 [data-card-texture='cotton_paper'] > :is(section, header)::before,
-[data-card-texture='cotton_paper'] :is([data-testid^='invitation-story-milestone-'], [data-testid='venue-combined-card'], [data-testid='venue-ceremony-card'], [data-testid='venue-reception-card'], ol > li, dl > div)::before {
+[data-card-texture='cotton_paper']
+  :is(
+    [data-testid^='invitation-story-milestone-'],
+    [data-testid='venue-combined-card'],
+    [data-testid='venue-ceremony-card'],
+    [data-testid='venue-reception-card'],
+    ol > li,
+    dl > div
+  )::before {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.24'/%3E%3C/svg%3E");
   opacity: 0.85;
 }
 
 /* 2. Woven Linen Textile — perpendicular crosshatch fabric weave */
 [data-card-texture='linen_weave'] > :is(section, header)::before,
-[data-card-texture='linen_weave'] :is([data-testid^='invitation-story-milestone-'], [data-testid='venue-combined-card'], [data-testid='venue-ceremony-card'], [data-testid='venue-reception-card'], ol > li, dl > div)::before {
+[data-card-texture='linen_weave']
+  :is(
+    [data-testid^='invitation-story-milestone-'],
+    [data-testid='venue-combined-card'],
+    [data-testid='venue-ceremony-card'],
+    [data-testid='venue-reception-card'],
+    ol > li,
+    dl > div
+  )::before {
   background-image:
     repeating-linear-gradient(
       0deg,
@@ -493,7 +718,15 @@
 
 /* 3. Classic Laid Stationery — horizontal letterpress rib lines */
 [data-card-texture='laid_stationery'] > :is(section, header)::before,
-[data-card-texture='laid_stationery'] :is([data-testid^='invitation-story-milestone-'], [data-testid='venue-combined-card'], [data-testid='venue-ceremony-card'], [data-testid='venue-reception-card'], ol > li, dl > div)::before {
+[data-card-texture='laid_stationery']
+  :is(
+    [data-testid^='invitation-story-milestone-'],
+    [data-testid='venue-combined-card'],
+    [data-testid='venue-ceremony-card'],
+    [data-testid='venue-reception-card'],
+    ol > li,
+    dl > div
+  )::before {
   background-image:
     repeating-linear-gradient(
       0deg,
@@ -513,16 +746,40 @@
 
 /* 4. Handmade Parchment — warm mottled organic paper clouds + grain */
 [data-card-texture='parchment'] > :is(section, header)::before,
-[data-card-texture='parchment'] :is([data-testid^='invitation-story-milestone-'], [data-testid='venue-combined-card'], [data-testid='venue-ceremony-card'], [data-testid='venue-reception-card'], ol > li, dl > div)::before {
+[data-card-texture='parchment']
+  :is(
+    [data-testid^='invitation-story-milestone-'],
+    [data-testid='venue-combined-card'],
+    [data-testid='venue-ceremony-card'],
+    [data-testid='venue-reception-card'],
+    ol > li,
+    dl > div
+  )::before {
   background-image:
-    radial-gradient(ellipse at 18% 22%, color-mix(in srgb, var(--inv-accent) 20%, transparent), transparent 58%),
-    radial-gradient(ellipse at 82% 78%, color-mix(in srgb, var(--inv-accent) 18%, transparent), transparent 58%),
+    radial-gradient(
+      ellipse at 18% 22%,
+      color-mix(in srgb, var(--inv-accent) 20%, transparent),
+      transparent 58%
+    ),
+    radial-gradient(
+      ellipse at 82% 78%,
+      color-mix(in srgb, var(--inv-accent) 18%, transparent),
+      transparent 58%
+    ),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.55' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23p)' opacity='0.18'/%3E%3C/svg%3E");
 }
 
 /* 5. Brushed Silk Satin — luminous diagonal satin sheen */
 [data-card-texture='silk_sheen'] > :is(section, header)::before,
-[data-card-texture='silk_sheen'] :is([data-testid^='invitation-story-milestone-'], [data-testid='venue-combined-card'], [data-testid='venue-ceremony-card'], [data-testid='venue-reception-card'], ol > li, dl > div)::before {
+[data-card-texture='silk_sheen']
+  :is(
+    [data-testid^='invitation-story-milestone-'],
+    [data-testid='venue-combined-card'],
+    [data-testid='venue-ceremony-card'],
+    [data-testid='venue-reception-card'],
+    ol > li,
+    dl > div
+  )::before {
   background-image:
     linear-gradient(
       125deg,
@@ -543,18 +800,50 @@
 
 /* 6. Soft Watercolor Wash — delicate ambient tinted watercolor blooms */
 [data-card-texture='watercolor_wash'] > :is(section, header)::before,
-[data-card-texture='watercolor_wash'] :is([data-testid^='invitation-story-milestone-'], [data-testid='venue-combined-card'], [data-testid='venue-ceremony-card'], [data-testid='venue-reception-card'], ol > li, dl > div)::before {
+[data-card-texture='watercolor_wash']
+  :is(
+    [data-testid^='invitation-story-milestone-'],
+    [data-testid='venue-combined-card'],
+    [data-testid='venue-ceremony-card'],
+    [data-testid='venue-reception-card'],
+    ol > li,
+    dl > div
+  )::before {
   background-image:
-    radial-gradient(circle at 12% 18%, color-mix(in srgb, var(--inv-accent) 28%, transparent) 0%, transparent 52%),
-    radial-gradient(circle at 88% 24%, color-mix(in srgb, var(--inv-accent) 18%, transparent) 0%, transparent 48%),
-    radial-gradient(circle at 72% 86%, color-mix(in srgb, var(--inv-accent) 24%, transparent) 0%, transparent 55%);
+    radial-gradient(
+      circle at 12% 18%,
+      color-mix(in srgb, var(--inv-accent) 28%, transparent) 0%,
+      transparent 52%
+    ),
+    radial-gradient(
+      circle at 88% 24%,
+      color-mix(in srgb, var(--inv-accent) 18%, transparent) 0%,
+      transparent 48%
+    ),
+    radial-gradient(
+      circle at 72% 86%,
+      color-mix(in srgb, var(--inv-accent) 24%, transparent) 0%,
+      transparent 55%
+    );
 }
 
 /* 7. Velvet / Fine Suede — plush micro-grain with soft inner depth */
 [data-card-texture='velvet_suede'] > :is(section, header)::before,
-[data-card-texture='velvet_suede'] :is([data-testid^='invitation-story-milestone-'], [data-testid='venue-combined-card'], [data-testid='venue-ceremony-card'], [data-testid='venue-reception-card'], ol > li, dl > div)::before {
+[data-card-texture='velvet_suede']
+  :is(
+    [data-testid^='invitation-story-milestone-'],
+    [data-testid='venue-combined-card'],
+    [data-testid='venue-ceremony-card'],
+    [data-testid='venue-reception-card'],
+    ol > li,
+    dl > div
+  )::before {
   background-image:
-    radial-gradient(ellipse at center, transparent 42%, color-mix(in srgb, var(--inv-ink) 20%, transparent) 100%),
+    radial-gradient(
+      ellipse at center,
+      transparent 42%,
+      color-mix(in srgb, var(--inv-ink) 20%, transparent) 100%
+    ),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cfilter id='v'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23v)' opacity='0.24'/%3E%3C/svg%3E");
 }
 
@@ -599,7 +888,8 @@
 }
 
 .inv-ambient-sparkle {
-  animation: inv-twinkle-sparkle var(--inv-p-duration, 3.8s) ease-in-out var(--inv-p-delay, 0s) infinite;
+  animation: inv-twinkle-sparkle var(--inv-p-duration, 3.8s) ease-in-out var(--inv-p-delay, 0s)
+    infinite;
   will-change: transform, opacity;
 }
 
@@ -607,13 +897,13 @@
  * Royal Botanical Envelope & Luminous Pearl Accents
  * ========================================================================= */
 .rb-envelope-backdrop {
-  background: radial-gradient(circle at 50% 42%, #FAF6EB 0%, #F4EFE0 56%, #EAE2CC 100%);
+  background: radial-gradient(circle at 50% 42%, #faf6eb 0%, #f4efe0 56%, #eae2cc 100%);
 }
 
 .rb-pearl {
   display: inline-block;
   border-radius: 9999px;
-  background: radial-gradient(circle at 32% 28%, #FFFFFF 0%, #FAF8F2 55%, #DFD8C8 100%);
+  background: radial-gradient(circle at 32% 28%, #ffffff 0%, #faf8f2 55%, #dfd8c8 100%);
   box-shadow:
     0 2px 5px rgba(47, 58, 38, 0.2),
     inset -1px -1px 2px rgba(154, 144, 120, 0.35),
@@ -644,16 +934,16 @@
 @keyframes rb-letter-zoom-in {
   0% {
     opacity: 0;
-    transform: scale(0.95) translateY(16px);
+    transform: scale(0.97);
   }
   100% {
     opacity: 1;
-    transform: scale(1) translateY(0);
+    transform: scale(1);
   }
 }
 
 .rb-letter-reveal {
-  animation: rb-letter-zoom-in 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: rb-letter-zoom-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {

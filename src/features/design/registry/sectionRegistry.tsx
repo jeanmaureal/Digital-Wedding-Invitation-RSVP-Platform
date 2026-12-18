@@ -112,7 +112,8 @@ export const SECTION_REGISTRY: {
   venue_travel: {
     type: 'venue_travel',
     label: 'Venue & Travel',
-    description: 'Ceremony and reception addresses, directions, map link, and hotel notes.',
+    description:
+      'Ceremony and reception addresses, directions, map link, venue photos, and hotel notes.',
     schema: venueTravelSectionContentSchema,
     createStarterContent: (wedding) => ({
       heading: 'Venue & Travel',

@@ -33,6 +33,7 @@ export function VenueTravelSection({
 
   const renderAsUnifiedCard =
     content.sameLocation === true || venuesMatch || (!hasCeremony && !hasReception);
+  const venueImages = content.images ?? [];
 
   return (
     <section
@@ -168,6 +169,51 @@ export function VenueTravelSection({
             >
               Open Venue Map
             </a>
+          </div>
+        ) : null}
+
+        {venueImages.length > 0 ? (
+          <div
+            data-testid="venue-photo-gallery"
+            className={`grid gap-3 pt-1 ${
+              venueImages.length === 1 ? 'mx-auto max-w-xl grid-cols-1' : 'sm:grid-cols-2'
+            }`}
+          >
+            {venueImages.map((img, idx) => {
+              const isFeaturedSpan =
+                venueImages.length >= 3 && venueImages.length % 2 === 1 && idx === 0;
+
+              return (
+                <figure
+                  key={img.id}
+                  data-testid={`venue-photo-item-${idx}`}
+                  className={`overflow-hidden border p-1.5 ${isFeaturedSpan ? 'sm:col-span-2' : ''}`}
+                  style={{
+                    backgroundColor: 'var(--inv-surface)',
+                    borderColor: 'var(--inv-border)',
+                    borderRadius: 'var(--inv-radius)',
+                  }}
+                >
+                  <img
+                    src={img.url}
+                    alt={img.alt || ceremonyName || receptionName || `Venue photo ${idx + 1}`}
+                    loading="lazy"
+                    className={`w-full object-cover ${
+                      venueImages.length === 1 || isFeaturedSpan ? 'aspect-[16/10]' : 'aspect-[4/3]'
+                    }`}
+                    style={{ borderRadius: 'calc(var(--inv-radius) * 0.75)' }}
+                  />
+                  {img.alt ? (
+                    <figcaption
+                      className="px-1.5 pt-1.5 text-xs italic"
+                      style={{ color: 'var(--inv-ink-muted)' }}
+                    >
+                      {img.alt}
+                    </figcaption>
+                  ) : null}
+                </figure>
+              );
+            })}
           </div>
         ) : null}
 

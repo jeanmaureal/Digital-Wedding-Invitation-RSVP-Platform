@@ -154,9 +154,7 @@ export function RoyalBotanicalRsvpDialog({
     : 0;
 
   const maxAdditionalPlusOnes =
-    hasNamedGuests && rsvp.allowPlusOnes
-      ? Math.max(0, maxSeats - namedAttendingCount)
-      : 0;
+    hasNamedGuests && rsvp.allowPlusOnes ? Math.max(0, maxSeats - namedAttendingCount) : 0;
 
   const effectiveAdditionalGuests = hasNamedGuests
     ? rsvp.allowPlusOnes && namedAttendingCount > 0
@@ -436,7 +434,7 @@ export function RoyalBotanicalRsvpDialog({
                 {/* Per-Guest Section Header & Live Capacity Counter */}
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-[10px] font-semibold tracking-[0.18em] uppercase text-[#3E4C30]">
-                    SELECT ATTENDANCE FOR EACH GUEST
+                    WHO WILL BE JOINING US?
                   </p>
                   <span
                     data-testid="rb-rsvp-live-capacity"
@@ -446,8 +444,8 @@ export function RoyalBotanicalRsvpDialog({
                         : 'border-[#DFC97B] bg-[#FAF2CE]/80 text-[#3E4C30]'
                     }`}
                   >
-                    {totalAttendingSelected} of {maxSeats}{' '}
-                    {maxSeats === 1 ? 'Seat' : 'Seats'} Attending
+                    {totalAttendingSelected} of {maxSeats} {maxSeats === 1 ? 'Guest' : 'Guests'}{' '}
+                    Attending
                   </span>
                 </div>
 
@@ -701,8 +699,7 @@ export function RoyalBotanicalRsvpDialog({
                       htmlFor="rb-rsvp-seat-count"
                       className="block text-[10px] font-semibold tracking-[0.16em] uppercase text-[#3E4C30]"
                     >
-                      HOW MANY OF YOUR {maxSeats} RESERVED {maxSeats === 1 ? 'SEAT' : 'SEATS'} WILL
-                      ATTEND?
+                      HOW MANY GUESTS WILL BE ATTENDING?
                     </label>
                     <select
                       id="rb-rsvp-seat-count"

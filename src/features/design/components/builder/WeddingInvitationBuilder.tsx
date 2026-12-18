@@ -13,7 +13,7 @@ import {
   Send,
   Smartphone,
 } from 'lucide-react';
-import { type JSX, useCallback, useEffect, useState } from 'react';
+import { type JSX, useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -125,8 +125,18 @@ export function WeddingInvitationBuilder({
   const [selectedSectionId, setSelectedSectionId] = useState<string>(
     () => sortedSections[0]?.id ?? '',
   );
+  const previewScrollRef = useRef<HTMLDivElement | null>(null);
+  const scrollRafRef = useRef<number | null>(null);
 
   const isFullScreenActive = isDesktopFullScreen && viewportMode === 'desktop';
+
+  useEffect(() => {
+    return () => {
+      if (scrollRafRef.current !== null && typeof window !== 'undefined') {
+        window.cancelAnimationFrame(scrollRafRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!isFullScreenActive) {
@@ -150,6 +160,73 @@ export function WeddingInvitationBuilder({
 
   const activeSection =
     sortedSections.find((sec) => sec.id === selectedSectionId) ?? sortedSections[0];
+
+  const scrollPreviewToSection = useCallback(
+    (sectionType: InvitationSection['sectionType'], behavior: ScrollBehavior = 'smooth') => {
+      const container = previewScrollRef.current;
+      if (!container || isFullScreenActive) {
+        return;
+      }
+
+      const target = container.querySelector<HTMLElement>(
+        `[data-testid="invitation-section-${sectionType}"]`,
+      );
+      if (!target) {
+        return;
+      }
+
+      const prefersReducedMotion =
+        typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const resolvedBehavior: ScrollBehavior = prefersReducedMotion ? 'auto' : behavior;
+
+      const isContainerScrollable = container.scrollHeight > container.clientHeight + 2;
+      if (isContainerScrollable && typeof container.scrollTo === 'function') {
+        const containerRect = container.getBoundingClientRect();
+        const targetRect = target.getBoundingClientRect();
+        const nextTop = Math.max(
+          0,
+          container.scrollTop + (targetRect.top - containerRect.top) - 20,
+        );
+        container.scrollTo({ top: nextTop, behavior: resolvedBehavior });
+        return;
+      }
+
+      if (typeof target.scrollIntoView === 'function') {
+        target.scrollIntoView({ behavior: resolvedBehavior, block: 'start' });
+      }
+    },
+    [isFullScreenActive],
+  );
+
+  const schedulePreviewScroll = useCallback(
+    (sectionType: InvitationSection['sectionType'], behavior: ScrollBehavior = 'smooth') => {
+      if (typeof window === 'undefined' || typeof window.requestAnimationFrame !== 'function') {
+        scrollPreviewToSection(sectionType, behavior);
+        return;
+      }
+      if (scrollRafRef.current !== null) {
+        window.cancelAnimationFrame(scrollRafRef.current);
+      }
+      scrollRafRef.current = window.requestAnimationFrame(() => {
+        scrollRafRef.current = null;
+        scrollPreviewToSection(sectionType, behavior);
+      });
+    },
+    [scrollPreviewToSection],
+  );
+
+  const handleSelectSection = useCallback(
+    (sectionId: string) => {
+      setSelectedSectionId(sectionId);
+      const selected = draftDocument.sections.find((sec) => sec.id === sectionId);
+      if (selected?.isVisible) {
+        schedulePreviewScroll(selected.sectionType);
+      }
+    },
+    [draftDocument.sections, schedulePreviewScroll],
+  );
 
   const handleToggleVisibility = useCallback(
     (section: InvitationSection) => {
@@ -450,7 +527,12 @@ export function WeddingInvitationBuilder({
           variant={mobilePane === 'preview' ? 'default' : 'ghost'}
           size="sm"
           data-testid="mobile-pane-preview-tab"
-          onClick={() => setMobilePane('preview')}
+          onClick={() => {
+            setMobilePane('preview');
+            if (inspectorTab === 'sections' && activeSection?.isVisible) {
+              schedulePreviewScroll(activeSection.sectionType, 'auto');
+            }
+          }}
         >
           <Eye className="size-4" aria-hidden="true" />
           Live Preview
@@ -505,7 +587,7 @@ export function WeddingInvitationBuilder({
                     activeSectionId={activeSection?.id ?? ''}
                     canEdit={canEdit}
                     validationIssues={validationIssues}
-                    onSelectSection={(id) => setSelectedSectionId(id)}
+                    onSelectSection={handleSelectSection}
                     onToggleVisibility={handleToggleVisibility}
                     onMoveSection={handleMoveSection}
                   />
@@ -552,7 +634,11 @@ export function WeddingInvitationBuilder({
             mobilePane === 'editor' ? 'hidden lg:block' : 'block'
           }`}
         >
-          <div className="bg-muted/30 rounded-xl border p-3 sm:p-5">
+          <div
+            ref={previewScrollRef}
+            data-testid="builder-live-preview-scroll-container"
+            className="bg-muted/30 rounded-xl border p-3 sm:p-5 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto"
+          >
             {!isFullScreenActive ? (
               <InvitationRenderer document={draftDocument} viewportMode={viewportMode} />
             ) : (

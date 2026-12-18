@@ -225,6 +225,13 @@ describe('PublicInvitationShellPage — /i/:token Verification & Zero-Echo Isola
     try {
       const user = userEvent.setup();
       await user.click(screen.getByTestId('royal-botanical-envelope-button'));
+      expect(screen.getByTestId('royal-botanical-envelope-stage')).toHaveAttribute(
+        'data-envelope-phase',
+        'open',
+      );
+      expect(screen.queryByTestId('royal-botanical-letter-view')).not.toBeInTheDocument();
+
+      await user.click(screen.getByTestId('royal-botanical-envelope-button'));
       expect(await screen.findByTestId('royal-botanical-letter-view')).toBeInTheDocument();
 
       await user.click(screen.getByTestId('invitation-hero-cta'));

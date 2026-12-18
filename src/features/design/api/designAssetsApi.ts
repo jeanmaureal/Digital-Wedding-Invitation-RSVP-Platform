@@ -5,7 +5,8 @@ import type { TypedSupabaseClient } from '@/lib/supabase/publicClient';
 
 export const WEDDING_ASSETS_BUCKET = 'wedding-assets' as const;
 
-export type WeddingAssetCategory = 'backgrounds' | 'fonts' | 'milestones' | 'gifts' | 'monograms';
+export type WeddingAssetCategory =
+  'backgrounds' | 'fonts' | 'milestones' | 'gifts' | 'monograms' | 'venues';
 
 const IMAGE_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'webp', 'avif', 'gif']);
 const MOTION_VIDEO_EXTENSIONS = new Set(['mp4', 'webm', 'mov']);
@@ -56,17 +57,16 @@ export function extractFileExtension(fileName: string): string {
 
 export function deriveFontDisplayName(fileName: string): string {
   const withoutExt = fileName.replace(/\.[^.]+$/, '');
-  const cleaned = withoutExt
-    .replace(/[-_]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+  const cleaned = withoutExt.replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
   return (cleaned || 'Custom Font').slice(0, 60);
 }
 
 export function validateWeddingAssetFile(
   file: File,
   category: WeddingAssetCategory,
-): { readonly ok: true; readonly ext: string; readonly contentType: string } | { readonly ok: false; readonly message: string } {
+):
+  | { readonly ok: true; readonly ext: string; readonly contentType: string }
+  | { readonly ok: false; readonly message: string } {
   const ext = extractFileExtension(file.name);
 
   if (category === 'fonts') {
@@ -177,9 +177,7 @@ export async function uploadWeddingDesignAsset(
     );
   }
 
-  const { data: urlData } = client.storage
-    .from(WEDDING_ASSETS_BUCKET)
-    .getPublicUrl(storagePath);
+  const { data: urlData } = client.storage.from(WEDDING_ASSETS_BUCKET).getPublicUrl(storagePath);
 
   const parsedUrl = httpsUrlSchema.safeParse(urlData?.publicUrl ?? '');
   if (!parsedUrl.success) {
