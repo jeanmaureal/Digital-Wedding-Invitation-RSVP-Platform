@@ -1,3 +1,4 @@
+import { ExternalLink } from 'lucide-react';
 import type { JSX } from 'react';
 import { OrnamentDivider } from '@/features/design/components/sections/OrnamentDivider';
 import { RichMarkdownText } from '@/features/design/components/sections/RichMarkdownText';
@@ -17,6 +18,7 @@ export interface HeroSectionProps {
   readonly monogramOrder?: MonogramOrder | undefined;
   readonly monogramImageUrl?: string | undefined;
   readonly monogramIncludesNames?: boolean | undefined;
+  readonly canShowRsvpCta?: boolean | undefined;
   readonly onPrimaryAction?: (() => void) | undefined;
 }
 
@@ -27,6 +29,7 @@ export function HeroSection({
   monogramOrder = 'partner_one_first',
   monogramImageUrl,
   monogramIncludesNames = false,
+  canShowRsvpCta = true,
   onPrimaryAction,
 }: HeroSectionProps): JSX.Element {
   const monogram = formatMonogramInitials(
@@ -45,6 +48,11 @@ export function HeroSection({
       : wedding.venueLocation || wedding.venueName;
 
   const isSplit = content.alignment === 'split';
+  const showCta = content.showPrimaryCta !== false;
+  const externalUrl = content.primaryCtaUrl ?? null;
+  const ctaLabel = content.primaryCtaLabel.trim();
+  const shouldRenderCta =
+    showCta && ctaLabel.length > 0 && (externalUrl !== null || canShowRsvpCta);
 
   return (
     <header
@@ -65,7 +73,10 @@ export function HeroSection({
           </p>
         ) : null}
 
-        {!isSplit && monogramImageUrl && !monogramIncludesNames && ornamentStyle !== 'monogram_crest' ? (
+        {!isSplit &&
+        monogramImageUrl &&
+        !monogramIncludesNames &&
+        ornamentStyle !== 'monogram_crest' ? (
           <img
             data-testid="hero-monogram-image"
             src={monogramImageUrl}
@@ -148,21 +159,41 @@ export function HeroSection({
           ) : null}
         </div>
 
-        <div className="pt-4">
-          <button
-            type="button"
-            data-testid="invitation-hero-cta"
-            onClick={onPrimaryAction}
-            className="inline-flex items-center justify-center px-6 py-2.5 text-sm font-medium transition-opacity hover:opacity-90"
-            style={{
-              backgroundColor: 'var(--inv-accent)',
-              color: 'var(--inv-accent-contrast)',
-              borderRadius: 'var(--inv-radius)',
-            }}
-          >
-            {content.primaryCtaLabel}
-          </button>
-        </div>
+        {shouldRenderCta ? (
+          <div className="pt-4">
+            {externalUrl !== null ? (
+              <a
+                href={externalUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="invitation-hero-cta"
+                className="inline-flex items-center justify-center px-6 py-2.5 text-sm font-medium transition-opacity hover:opacity-90"
+                style={{
+                  backgroundColor: 'var(--inv-accent)',
+                  color: 'var(--inv-accent-contrast)',
+                  borderRadius: 'var(--inv-radius)',
+                }}
+              >
+                <span>{ctaLabel}</span>
+                <ExternalLink className="ml-1.5 size-3.5" aria-hidden="true" />
+              </a>
+            ) : (
+              <button
+                type="button"
+                data-testid="invitation-hero-cta"
+                onClick={onPrimaryAction}
+                className="inline-flex items-center justify-center px-6 py-2.5 text-sm font-medium transition-opacity hover:opacity-90"
+                style={{
+                  backgroundColor: 'var(--inv-accent)',
+                  color: 'var(--inv-accent-contrast)',
+                  borderRadius: 'var(--inv-radius)',
+                }}
+              >
+                {ctaLabel}
+              </button>
+            )}
+          </div>
+        ) : null}
       </div>
     </header>
   );

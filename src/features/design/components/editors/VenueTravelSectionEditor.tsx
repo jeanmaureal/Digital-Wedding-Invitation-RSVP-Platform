@@ -34,6 +34,7 @@ const httpsUrlInputSchema = z
 const venueTravelFormSchema = z
   .strictObject({
     heading: venueTravelSectionContentSchema.shape.heading,
+    isOnlineOnly: z.boolean().optional(),
     sameLocation: z.boolean().optional(),
     ceremonyVenueName: venueTravelSectionContentSchema.shape.ceremonyVenueName,
     ceremonyAddress: venueTravelSectionContentSchema.shape.ceremonyAddress,
@@ -41,6 +42,7 @@ const venueTravelFormSchema = z
     receptionAddress: venueTravelSectionContentSchema.shape.receptionAddress,
     directionsNote: venueTravelSectionContentSchema.shape.directionsNote,
     mapUrl: httpsUrlInputSchema,
+    mapButtonLabel: venueTravelSectionContentSchema.shape.mapButtonLabel,
     images: z.array(venueImageSchema).max(6).optional(),
     accommodations: z
       .array(
@@ -109,6 +111,7 @@ export function VenueTravelSectionEditor({
     mode: 'onChange',
     defaultValues: {
       heading: content.heading,
+      isOnlineOnly: Boolean(content.isOnlineOnly),
       sameLocation: inferInitialSameLocation(content),
       ceremonyVenueName: content.ceremonyVenueName,
       ceremonyAddress: content.ceremonyAddress,
@@ -116,6 +119,7 @@ export function VenueTravelSectionEditor({
       receptionAddress: content.receptionAddress,
       directionsNote: content.directionsNote,
       mapUrl: content.mapUrl ?? '',
+      mapButtonLabel: content.mapButtonLabel ?? '',
       images: (content.images ?? []).map((img) => ({
         id: img.id,
         url: img.url,
@@ -134,6 +138,7 @@ export function VenueTravelSectionEditor({
     name: 'accommodations',
   });
 
+  const isOnlineOnly = Boolean(useWatch({ control, name: 'isOnlineOnly' }));
   const isSameLocation = Boolean(useWatch({ control, name: 'sameLocation' }));
   const watchedImages = useWatch({ control, name: 'images' }) ?? [];
   const [isUploadingImages, setIsUploadingImages] = useState(false);
@@ -149,9 +154,11 @@ export function VenueTravelSectionEditor({
       url: img.url,
       alt: img.alt ?? '',
     }));
-    const base = raw.sameLocation
+    const useUnifiedDetails = Boolean(raw.isOnlineOnly) || Boolean(raw.sameLocation);
+    const base = useUnifiedDetails
       ? {
           ...raw,
+          sameLocation: true,
           receptionVenueName: raw.ceremonyVenueName,
           receptionAddress: raw.ceremonyAddress,
         }
@@ -159,6 +166,12 @@ export function VenueTravelSectionEditor({
     const normalized: VenueTravelFormInput = {
       ...base,
     };
+    if (!raw.isOnlineOnly) {
+      delete normalized.isOnlineOnly;
+    }
+    if ((raw.mapButtonLabel ?? '').trim().length === 0) {
+      delete normalized.mapButtonLabel;
+    }
     if (cleanedImages.length > 0) {
       normalized.images = cleanedImages;
     } else {
@@ -282,6 +295,7 @@ export function VenueTravelSectionEditor({
         <Label htmlFor="venue-heading">Section heading</Label>
         <Input
           id="venue-heading"
+          placeholder={isOnlineOnly ? 'e.g. Watch Online' : undefined}
           disabled={!canEdit}
           data-testid="venue-heading-input"
           aria-invalid={Boolean(errors.heading)}
@@ -294,12 +308,14 @@ export function VenueTravelSectionEditor({
         <input
           type="checkbox"
           disabled={!canEdit}
-          data-testid="venue-same-location-checkbox"
-          checked={isSameLocation}
+          data-testid="venue-online-only-checkbox"
+          checked={isOnlineOnly}
           onChange={(event) => {
+            event.stopPropagation();
             const checked = event.target.checked;
-            setValue('sameLocation', checked, { shouldDirty: true });
+            setValue('isOnlineOnly', checked, { shouldDirty: true });
             if (checked) {
+              setValue('sameLocation', true, { shouldDirty: true });
               setValue('receptionVenueName', getValues('ceremonyVenueName'), { shouldDirty: true });
               setValue('receptionAddress', getValues('ceremonyAddress'), { shouldDirty: true });
             }
@@ -307,16 +323,50 @@ export function VenueTravelSectionEditor({
           }}
           className="accent-primary size-4 rounded border"
         />
-        <span className="text-xs font-medium">Ceremony and reception are at the same location</span>
+        <span className="text-xs font-medium">
+          This is an online / livestream venue (e.g. Zoom)
+        </span>
       </label>
+
+      {!isOnlineOnly ? (
+        <label className="bg-muted/20 flex cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2.5 text-sm">
+          <input
+            type="checkbox"
+            disabled={!canEdit}
+            data-testid="venue-same-location-checkbox"
+            checked={isSameLocation}
+            onChange={(event) => {
+              event.stopPropagation();
+              const checked = event.target.checked;
+              setValue('sameLocation', checked, { shouldDirty: true });
+              if (checked) {
+                setValue('receptionVenueName', getValues('ceremonyVenueName'), {
+                  shouldDirty: true,
+                });
+                setValue('receptionAddress', getValues('ceremonyAddress'), { shouldDirty: true });
+              }
+              emitCurrentDraft();
+            }}
+            className="accent-primary size-4 rounded border"
+          />
+          <span className="text-xs font-medium">
+            Ceremony and reception are at the same location
+          </span>
+        </label>
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="venue-ceremony-name">
-            {isSameLocation ? 'Ceremony & reception venue (optional)' : 'Ceremony venue (optional)'}
+            {isOnlineOnly
+              ? 'Platform or stream name (optional)'
+              : isSameLocation
+                ? 'Ceremony & reception venue (optional)'
+                : 'Ceremony venue (optional)'}
           </Label>
           <Input
             id="venue-ceremony-name"
+            placeholder={isOnlineOnly ? 'e.g. Zoom Meeting or YouTube Live' : undefined}
             disabled={!canEdit}
             data-testid="venue-ceremony-name-input"
             aria-invalid={Boolean(errors.ceremonyVenueName)}
@@ -327,10 +377,17 @@ export function VenueTravelSectionEditor({
 
         <div className="space-y-1.5">
           <Label htmlFor="venue-ceremony-address">
-            {isSameLocation ? 'Venue address (optional)' : 'Ceremony address (optional)'}
+            {isOnlineOnly
+              ? 'Meeting ID / passcode or note (optional)'
+              : isSameLocation
+                ? 'Venue address (optional)'
+                : 'Ceremony address (optional)'}
           </Label>
           <Input
             id="venue-ceremony-address"
+            placeholder={
+              isOnlineOnly ? 'e.g. Meeting ID: 123 456 7890 • Passcode: 2027' : undefined
+            }
             disabled={!canEdit}
             data-testid="venue-ceremony-address-input"
             aria-invalid={Boolean(errors.ceremonyAddress)}
@@ -340,7 +397,7 @@ export function VenueTravelSectionEditor({
         </div>
       </div>
 
-      {!isSameLocation ? (
+      {!isOnlineOnly && !isSameLocation ? (
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="venue-reception-name">Reception venue (optional)</Label>
@@ -369,7 +426,11 @@ export function VenueTravelSectionEditor({
       ) : null}
 
       <div className="space-y-1.5">
-        <Label htmlFor="venue-directions-note">Directions &amp; parking note (optional)</Label>
+        <Label htmlFor="venue-directions-note">
+          {isOnlineOnly
+            ? 'Joining instructions (optional)'
+            : 'Directions & parking note (optional)'}
+        </Label>
         <Textarea
           id="venue-directions-note"
           rows={3}
@@ -381,18 +442,38 @@ export function VenueTravelSectionEditor({
         <FormFieldError message={errors.directionsNote?.message} />
       </div>
 
-      <div className="space-y-1.5">
-        <Label htmlFor="venue-map-url">External map URL (https:// only, optional)</Label>
-        <Input
-          id="venue-map-url"
-          type="url"
-          placeholder="https://maps.google.com/..."
-          disabled={!canEdit}
-          data-testid="venue-map-url-input"
-          aria-invalid={Boolean(errors.mapUrl)}
-          {...register('mapUrl')}
-        />
-        <FormFieldError id="venue-map-url-error" message={errors.mapUrl?.message} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor="venue-map-url">
+            {isOnlineOnly
+              ? 'Meeting or livestream URL (https:// only, optional)'
+              : 'External map URL (https:// only, optional)'}
+          </Label>
+          <Input
+            id="venue-map-url"
+            type="url"
+            placeholder={isOnlineOnly ? 'https://zoom.us/j/...' : 'https://maps.google.com/...'}
+            disabled={!canEdit}
+            data-testid="venue-map-url-input"
+            aria-invalid={Boolean(errors.mapUrl)}
+            {...register('mapUrl')}
+          />
+          <FormFieldError id="venue-map-url-error" message={errors.mapUrl?.message} />
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="venue-map-button-label">Button label (optional)</Label>
+          <Input
+            id="venue-map-button-label"
+            type="text"
+            placeholder={isOnlineOnly ? 'Join Online' : 'Open Venue Map'}
+            disabled={!canEdit}
+            data-testid="venue-map-button-label-input"
+            aria-invalid={Boolean(errors.mapButtonLabel)}
+            {...register('mapButtonLabel')}
+          />
+          <FormFieldError message={errors.mapButtonLabel?.message} />
+        </div>
       </div>
 
       <div className="space-y-3 border-t pt-4">
@@ -511,109 +592,111 @@ export function VenueTravelSectionEditor({
         ) : null}
       </div>
 
-      <div className="space-y-3 border-t pt-4">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <p className="text-sm font-medium">Recommended accommodations ({fields.length}/4)</p>
-            <p className="text-muted-foreground text-xs">
-              Share nearby hotels and secure https:// booking links.
-            </p>
-          </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={!canEdit || fields.length >= 4}
-            data-testid="venue-add-hotel-button"
-            onClick={() => {
-              append({
-                name: 'Partner Hotel',
-                note: 'Mention the wedding block when booking.',
-                bookingUrl: '',
-              });
-              void trigger('accommodations');
-              emitCurrentDraft();
-            }}
-          >
-            <Plus className="size-3.5" aria-hidden="true" />
-            Add hotel
-          </Button>
-        </div>
-
-        {fields.map((field, index) => {
-          const itemErrors = errors.accommodations?.[index];
-          return (
-            <div
-              key={field.id}
-              data-testid={`venue-hotel-item-${index}`}
-              className="bg-muted/20 space-y-3 rounded-lg border p-3.5"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold tracking-wide uppercase">
-                  Accommodation {index + 1}
-                </span>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={!canEdit}
-                  className="text-destructive h-7 px-2 text-xs"
-                  aria-label={`Remove accommodation ${index + 1}`}
-                  data-testid={`venue-remove-hotel-${index}`}
-                  onClick={() => {
-                    remove(index);
-                    void trigger('accommodations');
-                    emitCurrentDraft();
-                  }}
-                >
-                  <Trash2 className="size-3.5" aria-hidden="true" />
-                  Remove
-                </Button>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="space-y-1">
-                  <Label htmlFor={`venue-hotel-name-${index}`}>Hotel name</Label>
-                  <Input
-                    id={`venue-hotel-name-${index}`}
-                    disabled={!canEdit}
-                    data-testid={`venue-hotel-name-${index}`}
-                    aria-invalid={Boolean(itemErrors?.name)}
-                    {...register(`accommodations.${index}.name`)}
-                  />
-                  <FormFieldError message={itemErrors?.name?.message} />
-                </div>
-
-                <div className="space-y-1">
-                  <Label htmlFor={`venue-hotel-url-${index}`}>Booking URL (https://)</Label>
-                  <Input
-                    id={`venue-hotel-url-${index}`}
-                    type="url"
-                    placeholder="https://..."
-                    disabled={!canEdit}
-                    data-testid={`venue-hotel-url-${index}`}
-                    aria-invalid={Boolean(itemErrors?.bookingUrl)}
-                    {...register(`accommodations.${index}.bookingUrl`)}
-                  />
-                  <FormFieldError message={itemErrors?.bookingUrl?.message} />
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <Label htmlFor={`venue-hotel-note-${index}`}>Guest note (optional)</Label>
-                <Input
-                  id={`venue-hotel-note-${index}`}
-                  disabled={!canEdit}
-                  data-testid={`venue-hotel-note-${index}`}
-                  aria-invalid={Boolean(itemErrors?.note)}
-                  {...register(`accommodations.${index}.note`)}
-                />
-                <FormFieldError message={itemErrors?.note?.message} />
-              </div>
+      {!isOnlineOnly || fields.length > 0 ? (
+        <div className="space-y-3 border-t pt-4">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <p className="text-sm font-medium">Recommended accommodations ({fields.length}/4)</p>
+              <p className="text-muted-foreground text-xs">
+                Share nearby hotels and secure https:// booking links.
+              </p>
             </div>
-          );
-        })}
-      </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={!canEdit || fields.length >= 4}
+              data-testid="venue-add-hotel-button"
+              onClick={() => {
+                append({
+                  name: 'Partner Hotel',
+                  note: 'Mention the wedding block when booking.',
+                  bookingUrl: '',
+                });
+                void trigger('accommodations');
+                emitCurrentDraft();
+              }}
+            >
+              <Plus className="size-3.5" aria-hidden="true" />
+              Add hotel
+            </Button>
+          </div>
+
+          {fields.map((field, index) => {
+            const itemErrors = errors.accommodations?.[index];
+            return (
+              <div
+                key={field.id}
+                data-testid={`venue-hotel-item-${index}`}
+                className="bg-muted/20 space-y-3 rounded-lg border p-3.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold tracking-wide uppercase">
+                    Accommodation {index + 1}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={!canEdit}
+                    className="text-destructive h-7 px-2 text-xs"
+                    aria-label={`Remove accommodation ${index + 1}`}
+                    data-testid={`venue-remove-hotel-${index}`}
+                    onClick={() => {
+                      remove(index);
+                      void trigger('accommodations');
+                      emitCurrentDraft();
+                    }}
+                  >
+                    <Trash2 className="size-3.5" aria-hidden="true" />
+                    Remove
+                  </Button>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1">
+                    <Label htmlFor={`venue-hotel-name-${index}`}>Hotel name</Label>
+                    <Input
+                      id={`venue-hotel-name-${index}`}
+                      disabled={!canEdit}
+                      data-testid={`venue-hotel-name-${index}`}
+                      aria-invalid={Boolean(itemErrors?.name)}
+                      {...register(`accommodations.${index}.name`)}
+                    />
+                    <FormFieldError message={itemErrors?.name?.message} />
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label htmlFor={`venue-hotel-url-${index}`}>Booking URL (https://)</Label>
+                    <Input
+                      id={`venue-hotel-url-${index}`}
+                      type="url"
+                      placeholder="https://..."
+                      disabled={!canEdit}
+                      data-testid={`venue-hotel-url-${index}`}
+                      aria-invalid={Boolean(itemErrors?.bookingUrl)}
+                      {...register(`accommodations.${index}.bookingUrl`)}
+                    />
+                    <FormFieldError message={itemErrors?.bookingUrl?.message} />
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <Label htmlFor={`venue-hotel-note-${index}`}>Guest note (optional)</Label>
+                  <Input
+                    id={`venue-hotel-note-${index}`}
+                    disabled={!canEdit}
+                    data-testid={`venue-hotel-note-${index}`}
+                    aria-invalid={Boolean(itemErrors?.note)}
+                    {...register(`accommodations.${index}.note`)}
+                  />
+                  <FormFieldError message={itemErrors?.note?.message} />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
     </form>
   );
 }

@@ -483,4 +483,158 @@ describe('Royal Botanical Envelope Theme (<InvitationRenderer />)', () => {
     );
     expect(screen.queryByTestId('invitation-music-toggle')).not.toBeInTheDocument();
   });
+
+  it('adapts Royal Botanical nav, hero CTA, venue card, and household pill for online-only Zoom invitations', () => {
+    const baseDoc = buildRoyalBotanicalDoc();
+
+    const onlineDoc = {
+      ...baseDoc,
+      wedding: {
+        ...baseDoc.wedding,
+        isRsvpOpen: false,
+        venueName: 'Zoom Livestream',
+        venueLocation: 'Online Worldwide',
+      },
+      sections: baseDoc.sections.map((section) => {
+        if (section.sectionType === 'hero') {
+          return {
+            ...section,
+            content: {
+              ...section.content,
+              primaryCtaLabel: 'Join via Zoom',
+              primaryCtaUrl: 'https://zoom.us/j/987654321',
+            },
+          };
+        }
+        if (section.sectionType === 'venue_travel') {
+          return {
+            ...section,
+            content: {
+              ...section.content,
+              isOnlineOnly: true,
+              ceremonyVenueName: 'Zoom Livestream',
+              ceremonyAddress: 'Meeting ID: 987 654 321',
+              mapUrl: 'https://zoom.us/j/987654321',
+            },
+          };
+        }
+        if (section.sectionType === 'rsvp_banner') {
+          return { ...section, isVisible: false };
+        }
+        return section;
+      }),
+    };
+
+    const { unmount } = render(
+      <InvitationRenderer
+        document={onlineDoc}
+        viewportMode="desktop"
+        backdropMode="frame"
+        household={{ displayName: 'The Reyes Family', maxAttendees: 2 }}
+        onPrimaryRsvpAction={() => {}}
+      />,
+    );
+
+    const topbar = screen.getByTestId('royal-botanical-topbar');
+    expect(within(topbar).getByRole('button', { name: 'ONLINE' })).toBeInTheDocument();
+    expect(within(topbar).queryByRole('button', { name: 'VENUE' })).not.toBeInTheDocument();
+
+    const topbarCta = screen.getByTestId('royal-botanical-topbar-cta');
+    expect(topbarCta.tagName).toBe('A');
+    expect(topbarCta).toHaveAttribute('href', 'https://zoom.us/j/987654321');
+    expect(topbarCta).toHaveTextContent('Join via Zoom');
+    expect(screen.queryByTestId('royal-botanical-topbar-rsvp')).not.toBeInTheDocument();
+
+    const heroCta = screen.getByTestId('invitation-hero-cta');
+    expect(heroCta.tagName).toBe('A');
+    expect(heroCta).toHaveAttribute('href', 'https://zoom.us/j/987654321');
+    expect(heroCta).toHaveTextContent('Join via Zoom');
+    expect(
+      screen.queryByText(/Kindly confirm your attendance on or before/i),
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId('rb-reserved-seats-pill')).toHaveTextContent(
+      'JOIN US ONLINE TO CELEBRATE',
+    );
+
+    const venueCard = screen.getByTestId('invitation-section-venue_travel');
+    expect(venueCard).toHaveTextContent('ONLINE VIEWING & LIVESTREAM');
+    expect(venueCard).toHaveTextContent('JOIN LIVESTREAM');
+    expect(within(venueCard).getByRole('link', { name: 'Join Online' })).toHaveAttribute(
+      'href',
+      'https://zoom.us/j/987654321',
+    );
+    unmount();
+
+    // Custom mapButtonLabel overrides default Join Online
+    const customVenueLabelDoc = {
+      ...onlineDoc,
+      sections: onlineDoc.sections.map((section) =>
+        section.sectionType === 'venue_travel'
+          ? { ...section, content: { ...section.content, mapButtonLabel: 'Watch Live' } }
+          : section,
+      ),
+    };
+    const { unmount: unmountCustom } = render(
+      <InvitationRenderer
+        document={customVenueLabelDoc}
+        viewportMode="desktop"
+        backdropMode="frame"
+      />,
+    );
+    expect(
+      within(screen.getByTestId('invitation-section-venue_travel')).getByRole('link', {
+        name: 'Watch Live',
+      }),
+    ).toBeInTheDocument();
+    unmountCustom();
+
+    // Hides both hero and topbar RSVP CTAs when isRsvpOpen is false and rsvp_banner is hidden (no primaryCtaUrl)
+    const noRsvpDoc = {
+      ...onlineDoc,
+      sections: onlineDoc.sections.map((section) =>
+        section.sectionType === 'hero'
+          ? {
+              ...section,
+              content: {
+                ...section.content,
+                primaryCtaLabel: 'Respond to Invitation',
+                primaryCtaUrl: null,
+              },
+            }
+          : section,
+      ),
+    };
+    const { unmount: unmountNoRsvp } = render(
+      <InvitationRenderer
+        document={noRsvpDoc}
+        viewportMode="desktop"
+        backdropMode="frame"
+        onPrimaryRsvpAction={() => {}}
+      />,
+    );
+    expect(screen.queryByTestId('invitation-hero-cta')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('royal-botanical-topbar-rsvp')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('royal-botanical-topbar-cta')).not.toBeInTheDocument();
+    unmountNoRsvp();
+
+    // Also hides both hero and topbar RSVP CTAs when showPrimaryCta is false even if isRsvpOpen is true
+    const hiddenCtaDoc = {
+      ...baseDoc,
+      sections: baseDoc.sections.map((section) =>
+        section.sectionType === 'hero'
+          ? { ...section, content: { ...section.content, showPrimaryCta: false } }
+          : section,
+      ),
+    };
+    render(
+      <InvitationRenderer
+        document={hiddenCtaDoc}
+        viewportMode="desktop"
+        backdropMode="frame"
+        onPrimaryRsvpAction={() => {}}
+      />,
+    );
+    expect(screen.queryByTestId('invitation-hero-cta')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('royal-botanical-topbar-rsvp')).not.toBeInTheDocument();
+  });
 });

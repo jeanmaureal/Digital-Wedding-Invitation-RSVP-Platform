@@ -677,4 +677,52 @@ describe('WeddingInvitationBuilder — Live Preview, Editors, Tokens, Reordering
       });
     });
   });
+
+  it('supports configuring online-only venue mode, custom link button label, and hero CTA URL or hiding CTA in the builder', async () => {
+    const user = userEvent.setup();
+    const { mockApi } = renderBuilder({ debounceMs: 40 });
+
+    // Configure Venue & Travel for online-only Zoom viewing
+    await user.click(screen.getByTestId('select-section-venue_travel'));
+    await user.click(screen.getByTestId('venue-online-only-checkbox'));
+
+    expect(screen.queryByTestId('venue-same-location-checkbox')).not.toBeInTheDocument();
+    expect(screen.getByText(/Platform or stream name \(optional\)/i)).toBeInTheDocument();
+
+    const mapUrlInput = screen.getByTestId('venue-map-url-input');
+    await user.clear(mapUrlInput);
+    await user.type(mapUrlInput, 'https://zoom.us/j/555123456');
+
+    const mapButtonLabelInput = screen.getByTestId('venue-map-button-label-input');
+    await user.clear(mapButtonLabelInput);
+    await user.type(mapButtonLabelInput, 'Join Zoom Stream');
+
+    await waitFor(() => {
+      expect(screen.getByRole('link', { name: 'Join Zoom Stream' })).toHaveAttribute(
+        'href',
+        'https://zoom.us/j/555123456',
+      );
+      expect(screen.getByTestId('venue-combined-card')).toHaveTextContent('Online Ceremony');
+    });
+
+    // Configure Hero primary CTA URL and then hide CTA
+    await user.click(screen.getByTestId('select-section-hero'));
+    const heroCtaUrlInput = screen.getByTestId('hero-primary-cta-url-input');
+    await user.type(heroCtaUrlInput, 'https://zoom.us/j/555123456');
+
+    await waitFor(() => {
+      const heroCta = screen.getByTestId('invitation-hero-cta');
+      expect(heroCta.tagName).toBe('A');
+      expect(heroCta).toHaveAttribute('href', 'https://zoom.us/j/555123456');
+    });
+
+    await user.click(screen.getByTestId('hero-show-cta-checkbox'));
+    await waitFor(() => {
+      expect(screen.queryByTestId('invitation-hero-cta')).not.toBeInTheDocument();
+      const latestHeroUpdate = [...mockApi.sectionUpdates]
+        .reverse()
+        .find((u) => (u.payload.content as Record<string, unknown>)?.showPrimaryCta === false);
+      expect(latestHeroUpdate).toBeDefined();
+    });
+  });
 });

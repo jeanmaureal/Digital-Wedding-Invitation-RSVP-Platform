@@ -31,9 +31,12 @@ export function VenueTravelSection({
     normalizeVenueText(ceremonyName) === normalizeVenueText(receptionName) &&
     normalizeVenueText(ceremonyAddress) === normalizeVenueText(receptionAddress);
 
+  const isOnlineOnly = content.isOnlineOnly === true;
   const renderAsUnifiedCard =
-    content.sameLocation === true || venuesMatch || (!hasCeremony && !hasReception);
+    isOnlineOnly || content.sameLocation === true || venuesMatch || (!hasCeremony && !hasReception);
   const venueImages = content.images ?? [];
+  const externalButtonLabel =
+    content.mapButtonLabel?.trim() || (isOnlineOnly ? 'Join Online' : 'Open Venue Map');
 
   return (
     <section
@@ -66,13 +69,15 @@ export function VenueTravelSection({
               className="text-xs font-semibold tracking-wider uppercase"
               style={{ color: 'var(--inv-accent)' }}
             >
-              Ceremony &amp; Reception
+              {isOnlineOnly ? 'Online Ceremony' : 'Ceremony & Reception'}
             </p>
             <h3
               className="mt-1.5 text-lg font-medium"
               style={{ fontFamily: 'var(--inv-font-heading)', color: 'var(--inv-ink)' }}
             >
-              {ceremonyName || receptionName || 'Venue details forthcoming'}
+              {ceremonyName ||
+                receptionName ||
+                (isOnlineOnly ? 'Streaming details forthcoming' : 'Venue details forthcoming')}
             </h3>
             {ceremonyAddress || receptionAddress ? (
               <p className="mt-1 text-sm" style={{ color: 'var(--inv-ink-muted)' }}>
@@ -167,7 +172,7 @@ export function VenueTravelSection({
                 borderRadius: 'var(--inv-radius)',
               }}
             >
-              Open Venue Map
+              {externalButtonLabel}
             </a>
           </div>
         ) : null}

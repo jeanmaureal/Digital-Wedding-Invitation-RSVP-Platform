@@ -487,4 +487,150 @@ describe('Invitation Design System, Zod Validation & <InvitationRenderer /> (P3-
       'https://example.supabase.co/storage/v1/object/public/wedding-assets/monogram.png',
     );
   });
+
+  it('supports online-only venues, custom hero Zoom links, and hiding hero RSVP buttons when RSVPs are off or disabled', () => {
+    const baseDoc = createStarterInvitationDocument({
+      presetId: 'editorial_ivory',
+      wedding: {
+        title: 'Elena & Mateo — Online Viewing',
+        partnerOneName: 'Elena',
+        partnerTwoName: 'Mateo',
+        slug: 'elena-mateo-online',
+        eventDate: '2027-06-19',
+        venueName: 'Zoom Livestream',
+        venueLocation: 'Online Worldwide',
+        timezone: 'Asia/Manila',
+        rsvpDeadline: null,
+        isRsvpOpen: false,
+      },
+    });
+
+    // 1. Schema rejects http:// or javascript: primaryCtaUrl, rejects empty primaryCtaLabel when shown, accepts empty when hidden
+    expect(
+      parseInvitationDocument({
+        ...baseDoc,
+        sections: baseDoc.sections.map((s) =>
+          s.sectionType === 'hero'
+            ? { ...s, content: { ...s.content, primaryCtaUrl: 'http://zoom.us/j/123' } }
+            : s,
+        ),
+      }).ok,
+    ).toBe(false);
+
+    expect(
+      parseInvitationDocument({
+        ...baseDoc,
+        sections: baseDoc.sections.map((s) =>
+          s.sectionType === 'hero'
+            ? { ...s, content: { ...s.content, primaryCtaUrl: 'javascript:alert(1)' } }
+            : s,
+        ),
+      }).ok,
+    ).toBe(false);
+
+    expect(
+      parseInvitationDocument({
+        ...baseDoc,
+        sections: baseDoc.sections.map((s) =>
+          s.sectionType === 'hero' ? { ...s, content: { ...s.content, primaryCtaLabel: '' } } : s,
+        ),
+      }).ok,
+    ).toBe(false);
+
+    expect(
+      parseInvitationDocument({
+        ...baseDoc,
+        sections: baseDoc.sections.map((s) =>
+          s.sectionType === 'hero'
+            ? { ...s, content: { ...s.content, showPrimaryCta: false, primaryCtaLabel: '' } }
+            : s,
+        ),
+      }).ok,
+    ).toBe(true);
+
+    // 2. Hides hero CTA when showPrimaryCta is false (even if isRsvpOpen is true)
+    const hiddenCtaDoc: InvitationDocument = {
+      ...baseDoc,
+      wedding: { ...baseDoc.wedding, isRsvpOpen: true },
+      sections: baseDoc.sections.map((s) =>
+        s.sectionType === 'hero' ? { ...s, content: { ...s.content, showPrimaryCta: false } } : s,
+      ),
+    };
+    const { unmount: unmountHidden } = render(<InvitationRenderer document={hiddenCtaDoc} />);
+    expect(screen.queryByTestId('invitation-hero-cta')).not.toBeInTheDocument();
+    unmountHidden();
+
+    // 3. Hides hero RSVP CTA when isRsvpOpen is false and rsvp_banner is hidden (with no primaryCtaUrl)
+    const rsvpOffDoc: InvitationDocument = {
+      ...baseDoc,
+      sections: baseDoc.sections.map((s) =>
+        s.sectionType === 'rsvp_banner' ? { ...s, isVisible: false } : s,
+      ),
+    };
+    const { unmount: unmountRsvpOff } = render(<InvitationRenderer document={rsvpOffDoc} />);
+    expect(screen.queryByTestId('invitation-hero-cta')).not.toBeInTheDocument();
+    unmountRsvpOff();
+
+    // 4. Renders external Zoom link in hero + online venue defaults when isRsvpOpen is false and rsvp_banner is hidden
+    const onlineZoomDoc: InvitationDocument = {
+      ...baseDoc,
+      sections: baseDoc.sections.map((s) => {
+        if (s.sectionType === 'hero') {
+          return {
+            ...s,
+            content: {
+              ...s.content,
+              primaryCtaLabel: 'Join via Zoom',
+              primaryCtaUrl: 'https://zoom.us/j/123456789',
+            },
+          };
+        }
+        if (s.sectionType === 'venue_travel') {
+          return {
+            ...s,
+            content: {
+              ...s.content,
+              isOnlineOnly: true,
+              ceremonyVenueName: 'Zoom Meeting',
+              ceremonyAddress: 'Meeting ID: 123 456 789',
+              mapUrl: 'https://zoom.us/j/123456789',
+            },
+          };
+        }
+        if (s.sectionType === 'rsvp_banner') {
+          return { ...s, isVisible: false };
+        }
+        return s;
+      }),
+    };
+    const { unmount: unmountZoom } = render(<InvitationRenderer document={onlineZoomDoc} />);
+    const heroLink = screen.getByTestId('invitation-hero-cta');
+    expect(heroLink.tagName).toBe('A');
+    expect(heroLink).toHaveAttribute('href', 'https://zoom.us/j/123456789');
+    expect(heroLink).toHaveAttribute('target', '_blank');
+    expect(heroLink).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(heroLink).toHaveTextContent('Join via Zoom');
+
+    expect(screen.getByTestId('venue-combined-card')).toHaveTextContent('Online Ceremony');
+    expect(screen.getByRole('link', { name: 'Join Online' })).toHaveAttribute(
+      'href',
+      'https://zoom.us/j/123456789',
+    );
+    unmountZoom();
+
+    // 5. Custom mapButtonLabel overrides the default Join Online label
+    const customLabelDoc: InvitationDocument = {
+      ...onlineZoomDoc,
+      sections: onlineZoomDoc.sections.map((s) =>
+        s.sectionType === 'venue_travel'
+          ? { ...s, content: { ...s.content, mapButtonLabel: 'Open Zoom Room' } }
+          : s,
+      ),
+    };
+    render(<InvitationRenderer document={customLabelDoc} />);
+    expect(screen.getByRole('link', { name: 'Open Zoom Room' })).toHaveAttribute(
+      'href',
+      'https://zoom.us/j/123456789',
+    );
+  });
 });

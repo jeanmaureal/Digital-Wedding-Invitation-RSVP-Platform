@@ -241,6 +241,12 @@ export function InvitationRenderer({
     .filter((section) => section.isVisible)
     .sort((a, b) => a.sortOrder - b.sortOrder);
 
+  const hasVisibleRsvpBanner = visibleSections.some(
+    (section) => section.sectionType === 'rsvp_banner',
+  );
+  const canShowRsvpCta = doc.wedding.isRsvpOpen || hasVisibleRsvpBanner;
+  const effectiveRsvpAction = canShowRsvpCta ? onPrimaryRsvpAction : undefined;
+
   const storySection = doc.sections.find((s) => s.sectionType === 'our_story');
 
   const isMobileFrame = viewportMode === 'mobile';
@@ -422,8 +428,9 @@ export function InvitationRenderer({
           visibleSections={visibleSections}
           household={household}
           isMobileFrame={isMobileFrame}
+          canShowRsvpCta={canShowRsvpCta}
           onShowEnvelope={handleReplayEnvelope}
-          onPrimaryRsvpAction={onPrimaryRsvpAction}
+          onPrimaryRsvpAction={effectiveRsvpAction}
           onOpenFullStory={handleOpenFullStory}
         />
       ) : (
@@ -479,7 +486,8 @@ export function InvitationRenderer({
                   monogramOrder: resolvedTheme.monogramOrder,
                   monogramImageUrl: monogramArtwork?.imageUrl,
                   monogramIncludesNames: monogramArtwork?.includesNames,
-                  onPrimaryAction: onPrimaryRsvpAction,
+                  canShowRsvpCta,
+                  onPrimaryAction: effectiveRsvpAction,
                   onOpenFullStory: handleOpenFullStory,
                 })}
               </ScrollAnimatedSection>

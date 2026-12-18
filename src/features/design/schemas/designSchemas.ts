@@ -342,17 +342,29 @@ export type WeddingThemeConfig = z.output<typeof weddingThemeConfigSchema>;
 // 7 Registered Section Content Schemas (`z.strictObject`)
 // ---------------------------------------------------------------------------
 
-export const heroSectionContentSchema = z.strictObject({
-  eyebrow: safeOptionalLineString(80, 'Hero eyebrow'),
-  coupleHeadline: safeLineString(1, 120, 'Couple headline'),
-  celebrationSubtitle: safeOptionalLineString(160, 'Celebration subtitle'),
-  displayDateLabel: safeOptionalLineString(80, 'Display date label'),
-  locationSummary: safeOptionalLineString(120, 'Location summary'),
-  primaryCtaLabel: safeLineString(1, 40, 'Primary button label'),
-  showCountdownBadge: z.boolean(),
-  alignment: z.enum(['center', 'split']),
-  style: sectionStyleOverridesSchema.optional(),
-});
+export const heroSectionContentSchema = z
+  .strictObject({
+    eyebrow: safeOptionalLineString(80, 'Hero eyebrow'),
+    coupleHeadline: safeLineString(1, 120, 'Couple headline'),
+    celebrationSubtitle: safeOptionalLineString(160, 'Celebration subtitle'),
+    displayDateLabel: safeOptionalLineString(80, 'Display date label'),
+    locationSummary: safeOptionalLineString(120, 'Location summary'),
+    primaryCtaLabel: safeOptionalLineString(40, 'Primary button label'),
+    showPrimaryCta: z.boolean().optional(),
+    primaryCtaUrl: nullableHttpsUrlSchema.optional(),
+    showCountdownBadge: z.boolean(),
+    alignment: z.enum(['center', 'split']),
+    style: sectionStyleOverridesSchema.optional(),
+  })
+  .superRefine((val, ctx) => {
+    if (val.showPrimaryCta !== false && val.primaryCtaLabel.length === 0) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['primaryCtaLabel'],
+        message: 'Primary button label must be at least 1 characters.',
+      });
+    }
+  });
 export type HeroSectionContent = z.output<typeof heroSectionContentSchema>;
 
 export const storyMilestoneImageTileSpanSchema = z.enum(['standard', 'wide', 'tall']);
@@ -435,6 +447,7 @@ export type VenueImage = z.output<typeof venueImageSchema>;
 
 export const venueTravelSectionContentSchema = z.strictObject({
   heading: safeLineString(1, 80, 'Venue heading'),
+  isOnlineOnly: z.boolean().optional(),
   sameLocation: z.boolean().optional(),
   ceremonyVenueName: safeOptionalLineString(120, 'Ceremony venue'),
   ceremonyAddress: safeOptionalLineString(160, 'Ceremony address'),
@@ -442,6 +455,7 @@ export const venueTravelSectionContentSchema = z.strictObject({
   receptionAddress: safeOptionalLineString(160, 'Reception address'),
   directionsNote: safeMultilineString(0, 600, 'Directions note'),
   mapUrl: nullableHttpsUrlSchema,
+  mapButtonLabel: safeOptionalLineString(40, 'Link button label').optional(),
   images: z.array(venueImageSchema).max(6).optional(),
   accommodations: z.array(accommodationItemSchema).max(4),
   style: sectionStyleOverridesSchema.optional(),

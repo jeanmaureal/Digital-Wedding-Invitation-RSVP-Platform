@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { JSX } from 'react';
-import { useForm } from 'react-hook-form';
-import type { z } from 'zod';
+import { useForm, useWatch } from 'react-hook-form';
+import { z } from 'zod';
 import { FormFieldError } from '@/components/forms/FormFieldError';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -9,9 +9,30 @@ import { NativeSelect } from '@/components/ui/native-select';
 import {
   type HeroSectionContent,
   heroSectionContentSchema,
+  nullableHttpsUrlSchema,
 } from '@/features/design/schemas/designSchemas';
 
-type HeroFormInput = z.input<typeof heroSectionContentSchema>;
+const httpsUrlInputSchema = z
+  .string()
+  .transform((val): string | null => val)
+  .pipe(nullableHttpsUrlSchema);
+
+const heroFormSchema = z
+  .strictObject({
+    eyebrow: z.string(),
+    coupleHeadline: z.string(),
+    celebrationSubtitle: z.string(),
+    displayDateLabel: z.string(),
+    locationSummary: z.string(),
+    primaryCtaLabel: z.string(),
+    showPrimaryCta: z.boolean().optional(),
+    primaryCtaUrl: httpsUrlInputSchema.optional(),
+    showCountdownBadge: z.boolean(),
+    alignment: z.enum(['center', 'split']),
+  })
+  .pipe(heroSectionContentSchema);
+
+type HeroFormInput = z.input<typeof heroFormSchema>;
 
 export interface HeroSectionEditorProps {
   readonly content: HeroSectionContent;
@@ -28,10 +49,12 @@ export function HeroSectionEditor({
 }: HeroSectionEditorProps): JSX.Element {
   const {
     register,
+    control,
     getValues,
+    setValue,
     formState: { errors },
   } = useForm<HeroFormInput, unknown, HeroSectionContent>({
-    resolver: zodResolver(heroSectionContentSchema),
+    resolver: zodResolver(heroFormSchema),
     mode: 'onChange',
     defaultValues: {
       eyebrow: content.eyebrow,
@@ -40,16 +63,38 @@ export function HeroSectionEditor({
       displayDateLabel: content.displayDateLabel,
       locationSummary: content.locationSummary,
       primaryCtaLabel: content.primaryCtaLabel,
+      showPrimaryCta: content.showPrimaryCta !== false,
+      primaryCtaUrl: content.primaryCtaUrl ?? '',
       showCountdownBadge: content.showCountdownBadge,
       alignment: content.alignment,
     },
   });
 
+  const showPrimaryCta = useWatch({ control, name: 'showPrimaryCta' }) !== false;
+
   const emitCurrentDraft = () => {
     if (!canEdit) {
       return;
     }
-    const parsed = heroSectionContentSchema.safeParse(getValues());
+    const raw = getValues();
+    const normalized: HeroFormInput = {
+      ...raw,
+    };
+
+    if (raw.showPrimaryCta === false) {
+      normalized.showPrimaryCta = false;
+      const trimmedUrl = (raw.primaryCtaUrl ?? '').trim();
+      if (trimmedUrl.length === 0 || !httpsUrlInputSchema.safeParse(trimmedUrl).success) {
+        delete normalized.primaryCtaUrl;
+      }
+    } else {
+      delete normalized.showPrimaryCta;
+      if ((raw.primaryCtaUrl ?? '').trim().length === 0) {
+        delete normalized.primaryCtaUrl;
+      }
+    }
+
+    const parsed = heroFormSchema.safeParse(normalized);
     if (parsed.success) {
       onValidChange(parsed.data);
     } else {
@@ -130,32 +175,75 @@ export function HeroSectionEditor({
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label htmlFor="hero-primary-cta">Primary button label</Label>
-          <Input
-            id="hero-primary-cta"
+      <div className="space-y-3 rounded-lg border p-3.5">
+        <label className="flex cursor-pointer items-center gap-2.5 text-sm">
+          <input
+            type="checkbox"
             disabled={!canEdit}
-            data-testid="hero-primary-cta-input"
-            aria-invalid={Boolean(errors.primaryCtaLabel)}
-            {...register('primaryCtaLabel')}
+            data-testid="hero-show-cta-checkbox"
+            checked={showPrimaryCta}
+            onChange={(event) => {
+              event.stopPropagation();
+              const checked = event.target.checked;
+              setValue('showPrimaryCta', checked, { shouldDirty: true });
+              emitCurrentDraft();
+            }}
+            className="accent-primary size-4 rounded border"
           />
-          <FormFieldError message={errors.primaryCtaLabel?.message} />
-        </div>
+          <span className="font-medium">Show primary button</span>
+        </label>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="hero-alignment">Hero layout alignment</Label>
-          <NativeSelect
-            id="hero-alignment"
-            disabled={!canEdit}
-            data-testid="hero-alignment-select"
-            {...register('alignment')}
-          >
-            <option value="center">Centered editorial</option>
-            <option value="split">Left-aligned split</option>
-          </NativeSelect>
-          <FormFieldError message={errors.alignment?.message} />
-        </div>
+        {showPrimaryCta ? (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="hero-primary-cta">Primary button label</Label>
+              <Input
+                id="hero-primary-cta"
+                placeholder="Respond to Invitation or Join via Zoom"
+                disabled={!canEdit}
+                data-testid="hero-primary-cta-input"
+                aria-invalid={Boolean(errors.primaryCtaLabel)}
+                {...register('primaryCtaLabel')}
+              />
+              <FormFieldError message={errors.primaryCtaLabel?.message} />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="hero-primary-cta-url">Primary button link (https://, optional)</Label>
+              <Input
+                id="hero-primary-cta-url"
+                type="url"
+                placeholder="Leave blank for RSVP, or https://zoom.us/j/..."
+                disabled={!canEdit}
+                data-testid="hero-primary-cta-url-input"
+                aria-invalid={Boolean(errors.primaryCtaUrl)}
+                {...register('primaryCtaUrl')}
+              />
+              <FormFieldError
+                id="hero-primary-cta-url-error"
+                message={errors.primaryCtaUrl?.message}
+              />
+              <p className="text-muted-foreground text-[11px]">
+                Leave blank to trigger RSVP; enter an https:// URL to open a Zoom or livestream link
+                in a new tab.
+              </p>
+            </div>
+          </div>
+        ) : null}
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="hero-alignment">Hero layout alignment</Label>
+        <NativeSelect
+          id="hero-alignment"
+          disabled={!canEdit}
+          data-testid="hero-alignment-select"
+          {...register('alignment')}
+        >
+          <option value="center">Centered editorial</option>
+          <option value="split">Left-aligned split</option>
+        </NativeSelect>
+        <FormFieldError message={errors.alignment?.message} />
       </div>
 
       <label className="flex items-center gap-2.5 rounded-lg border p-3 text-sm">

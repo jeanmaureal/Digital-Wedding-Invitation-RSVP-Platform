@@ -46,7 +46,7 @@ export const SECTION_REGISTRY: {
     type: 'hero',
     label: 'Hero Cover',
     description:
-      'Couple headline, celebration date, location badge, and primary RSVP call-to-action.',
+      'Couple headline, celebration date, location badge, and primary RSVP or online meeting call-to-action.',
     schema: heroSectionContentSchema,
     createStarterContent: (wedding) => ({
       eyebrow: 'Together with their families',
@@ -113,7 +113,7 @@ export const SECTION_REGISTRY: {
     type: 'venue_travel',
     label: 'Venue & Travel',
     description:
-      'Ceremony and reception addresses, directions, map link, venue photos, and hotel notes.',
+      'In-person addresses or online livestream details, directions, custom link button, venue photos, and hotel notes.',
     schema: venueTravelSectionContentSchema,
     createStarterContent: (wedding) => ({
       heading: 'Venue & Travel',
@@ -213,6 +213,7 @@ export interface RenderRegisteredSectionParams {
   readonly monogramOrder?: MonogramOrder | undefined;
   readonly monogramImageUrl?: string | undefined;
   readonly monogramIncludesNames?: boolean | undefined;
+  readonly canShowRsvpCta?: boolean | undefined;
   readonly onPrimaryAction?: (() => void) | undefined;
   readonly onOpenFullStory?: (() => void) | undefined;
 }
@@ -224,6 +225,7 @@ export function renderRegisteredSection({
   monogramOrder,
   monogramImageUrl,
   monogramIncludesNames,
+  canShowRsvpCta,
   onPrimaryAction,
   onOpenFullStory,
 }: RenderRegisteredSectionParams): JSX.Element {
@@ -237,6 +239,7 @@ export function renderRegisteredSection({
           monogramOrder={monogramOrder}
           monogramImageUrl={monogramImageUrl}
           monogramIncludesNames={monogramIncludesNames}
+          canShowRsvpCta={canShowRsvpCta}
           onPrimaryAction={onPrimaryAction}
         />
       );

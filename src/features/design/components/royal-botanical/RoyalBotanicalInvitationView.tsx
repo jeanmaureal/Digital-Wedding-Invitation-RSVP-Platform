@@ -1,4 +1,4 @@
-import { ArrowRight, Clock, ExternalLink, Images, Mail, MapPin } from 'lucide-react';
+import { ArrowRight, Clock, ExternalLink, Images, Mail, MapPin, Video } from 'lucide-react';
 import { type CSSProperties, type JSX, useEffect, useState } from 'react';
 import {
   CornerTulipBranch,
@@ -40,6 +40,7 @@ export interface RoyalBotanicalInvitationViewProps {
   readonly visibleSections: readonly InvitationSection[];
   readonly household?: RoyalBotanicalHouseholdContext | undefined;
   readonly isMobileFrame?: boolean | undefined;
+  readonly canShowRsvpCta?: boolean | undefined;
   readonly onShowEnvelope?: (() => void) | undefined;
   readonly onPrimaryRsvpAction?: (() => void) | undefined;
   readonly onOpenFullStory?: (() => void) | undefined;
@@ -145,6 +146,8 @@ function RoyalHeroCard({
   monogramImageUrl,
   monogramIncludesNames = false,
   household,
+  canShowRsvpCta = true,
+  isOnlineOnly = false,
   onPrimaryAction,
   style,
 }: {
@@ -153,6 +156,8 @@ function RoyalHeroCard({
   readonly monogramImageUrl?: string | undefined;
   readonly monogramIncludesNames?: boolean | undefined;
   readonly household?: RoyalBotanicalHouseholdContext | undefined;
+  readonly canShowRsvpCta?: boolean | undefined;
+  readonly isOnlineOnly?: boolean | undefined;
   readonly onPrimaryAction?: (() => void) | undefined;
   readonly style: CSSProperties;
 }): JSX.Element {
@@ -181,6 +186,13 @@ function RoyalHeroCard({
       ? content.locationSummary.trim()
       : wedding.venueLocation.trim();
   const deadlineLabel = formatInvitationDeadline(wedding.rsvpDeadline, wedding.timezone);
+  const showCta = content.showPrimaryCta !== false;
+  const externalUrl = content.primaryCtaUrl ?? null;
+  const ctaLabel = content.primaryCtaLabel.trim();
+  const shouldRenderCta =
+    showCta && ctaLabel.length > 0 && (externalUrl !== null || canShowRsvpCta);
+  const showRsvpDeadlineNote =
+    Boolean(deadlineLabel) && externalUrl === null && showCta && canShowRsvpCta;
 
   return (
     <header
@@ -289,13 +301,17 @@ function RoyalHeroCard({
                   }}
                 >
                   <span className="rb-pearl rb-pearl-xs" aria-hidden="true" />
-                  <span>
-                    WE HAVE RESERVED{' '}
-                    <strong className="underline decoration-[#C2A65A] underline-offset-4">
-                      {household.maxAttendees} {household.maxAttendees === 1 ? 'SEAT' : 'SEATS'}
-                    </strong>{' '}
-                    IN YOUR HONOR
-                  </span>
+                  {isOnlineOnly ? (
+                    <span>JOIN US ONLINE TO CELEBRATE</span>
+                  ) : (
+                    <span>
+                      WE HAVE RESERVED{' '}
+                      <strong className="underline decoration-[#C2A65A] underline-offset-4">
+                        {household.maxAttendees} {household.maxAttendees === 1 ? 'SEAT' : 'SEATS'}
+                      </strong>{' '}
+                      IN YOUR HONOR
+                    </span>
+                  )}
                   <span className="rb-pearl rb-pearl-xs" aria-hidden="true" />
                 </div>
                 <p className="text-xs italic text-[#69705E]">
@@ -412,24 +428,42 @@ function RoyalHeroCard({
           ) : null}
 
           {/* Primary Olive Pill CTA */}
-          <div className="space-y-2.5 pt-2">
-            <button
-              type="button"
-              data-testid="invitation-hero-cta"
-              onClick={onPrimaryAction}
-              className="inline-flex cursor-pointer items-center justify-center gap-2.5 rounded-full px-8 py-3.5 text-xs font-semibold tracking-[0.22em] uppercase text-[#FBF9F2] shadow-md transition-all hover:-translate-y-0.5 hover:opacity-95"
-              style={{ backgroundColor: 'var(--inv-accent, #3E4C30)' }}
-            >
-              <span>{content.primaryCtaLabel}</span>
-              <ArrowRight className="size-3.5" aria-hidden="true" />
-            </button>
+          {shouldRenderCta || showRsvpDeadlineNote ? (
+            <div className="space-y-2.5 pt-2">
+              {shouldRenderCta ? (
+                externalUrl !== null ? (
+                  <a
+                    href={externalUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="invitation-hero-cta"
+                    className="inline-flex cursor-pointer items-center justify-center gap-2.5 rounded-full px-8 py-3.5 text-xs font-semibold tracking-[0.22em] uppercase text-[#FBF9F2] shadow-md transition-all hover:-translate-y-0.5 hover:opacity-95"
+                    style={{ backgroundColor: 'var(--inv-accent, #3E4C30)' }}
+                  >
+                    <span>{ctaLabel}</span>
+                    <ExternalLink className="size-3.5" aria-hidden="true" />
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    data-testid="invitation-hero-cta"
+                    onClick={onPrimaryAction}
+                    className="inline-flex cursor-pointer items-center justify-center gap-2.5 rounded-full px-8 py-3.5 text-xs font-semibold tracking-[0.22em] uppercase text-[#FBF9F2] shadow-md transition-all hover:-translate-y-0.5 hover:opacity-95"
+                    style={{ backgroundColor: 'var(--inv-accent, #3E4C30)' }}
+                  >
+                    <span>{ctaLabel}</span>
+                    <ArrowRight className="size-3.5" aria-hidden="true" />
+                  </button>
+                )
+              ) : null}
 
-            {deadlineLabel ? (
-              <p className="text-[11px] text-[#7A826F]">
-                Kindly confirm your attendance on or before {deadlineLabel}
-              </p>
-            ) : null}
-          </div>
+              {showRsvpDeadlineNote ? (
+                <p className="text-[11px] text-[#7A826F]">
+                  Kindly confirm your attendance on or before {deadlineLabel}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       </div>
     </header>
@@ -666,17 +700,21 @@ function RoyalVenueCard({
   readonly content: VenueTravelSectionContent;
   readonly style: CSSProperties;
 }): JSX.Element {
+  const isOnlineOnly = content.isOnlineOnly === true;
   const primaryName =
     content.ceremonyVenueName.trim() ||
     content.receptionVenueName.trim() ||
-    'Venue details forthcoming';
+    (isOnlineOnly ? 'Streaming details forthcoming' : 'Venue details forthcoming');
   const primaryAddress = content.ceremonyAddress.trim() || content.receptionAddress.trim();
   const hasSeparateReception =
+    !isOnlineOnly &&
     !content.sameLocation &&
     content.receptionVenueName.trim().length > 0 &&
     content.receptionVenueName.trim().toLowerCase() !==
       content.ceremonyVenueName.trim().toLowerCase();
   const venueImages = content.images ?? [];
+  const externalButtonLabel =
+    content.mapButtonLabel?.trim() || (isOnlineOnly ? 'Join Online' : 'Open Google Maps');
 
   return (
     <section
@@ -693,12 +731,20 @@ function RoyalVenueCard({
             boxShadow: 'inset 0 0 0 3px #FBF9F2',
           }}
         >
-          <MapPin className="size-5" aria-hidden="true" />
+          {isOnlineOnly ? (
+            <Video className="size-5" aria-hidden="true" />
+          ) : (
+            <MapPin className="size-5" aria-hidden="true" />
+          )}
         </div>
 
         <div className="space-y-1">
           <p className="text-[10px] font-semibold tracking-[0.26em] uppercase text-[#B5974B]">
-            {hasSeparateReception ? 'CEREMONY & RECEPTION VENUES' : 'CEREMONY & RECEPTION HALL'}
+            {isOnlineOnly
+              ? 'ONLINE VIEWING & LIVESTREAM'
+              : hasSeparateReception
+                ? 'CEREMONY & RECEPTION VENUES'
+                : 'CEREMONY & RECEPTION HALL'}
           </p>
           <h2
             className="text-2xl font-normal text-[#2F3A26] sm:text-3xl"
@@ -803,7 +849,7 @@ function RoyalVenueCard({
       >
         <div className="space-y-0.5">
           <p className="text-[10px] font-semibold tracking-[0.2em] uppercase text-[#4B583D]">
-            VENUE DIRECTIONS
+            {isOnlineOnly ? 'JOIN LIVESTREAM' : 'VENUE DIRECTIONS'}
           </p>
           <p className="text-xs text-[#6E7663]">{primaryAddress || primaryName}</p>
         </div>
@@ -816,7 +862,7 @@ function RoyalVenueCard({
             className="inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-xs font-medium text-[#FBF9F2] transition-opacity hover:opacity-90"
             style={{ backgroundColor: 'var(--inv-accent, #3E4C30)' }}
           >
-            <span>Open Google Maps</span>
+            <span>{externalButtonLabel}</span>
             <ExternalLink className="size-3.5" aria-hidden="true" />
           </a>
         ) : null}
@@ -1005,6 +1051,7 @@ export function RoyalBotanicalInvitationView({
   visibleSections,
   household,
   isMobileFrame = false,
+  canShowRsvpCta = true,
   onShowEnvelope,
   onPrimaryRsvpAction,
   onOpenFullStory,
@@ -1029,13 +1076,28 @@ export function RoyalBotanicalInvitationView({
     }
   }
 
+  const visibleHeroSection = visibleSections.find((s) => s.sectionType === 'hero');
+  const heroContent =
+    visibleHeroSection?.sectionType === 'hero' ? visibleHeroSection.content : undefined;
+  const visibleVenueSection = visibleSections.find((s) => s.sectionType === 'venue_travel');
+  const isOnlineOnlyVenue =
+    visibleVenueSection?.sectionType === 'venue_travel' &&
+    visibleVenueSection.content.isOnlineOnly === true;
+
+  const heroShowCta = heroContent?.showPrimaryCta !== false;
+  const heroExternalUrl = heroContent?.primaryCtaUrl ?? null;
+  const heroCtaLabel = heroContent?.primaryCtaLabel.trim() ?? '';
+
   const navItems: Array<{ readonly id: string; readonly label: string }> = [];
   for (const s of visibleSections) {
     if (s.sectionType === 'hero') navItems.push({ id: 'rb-section-hero', label: 'INVITATION' });
     if (s.sectionType === 'our_story')
       navItems.push({ id: 'rb-section-our_story', label: 'OUR STORY' });
     if (s.sectionType === 'venue_travel')
-      navItems.push({ id: 'rb-section-venue_travel', label: 'VENUE' });
+      navItems.push({
+        id: 'rb-section-venue_travel',
+        label: s.content.isOnlineOnly ? 'ONLINE' : 'VENUE',
+      });
     if (s.sectionType === 'event_schedule')
       navItems.push({ id: 'rb-section-event_schedule', label: 'SCHEDULE' });
     if (s.sectionType === 'dress_code')
@@ -1095,6 +1157,8 @@ export function RoyalBotanicalInvitationView({
             monogramImageUrl={monogramArtwork?.imageUrl}
             monogramIncludesNames={monogramArtwork?.includesNames}
             household={household}
+            canShowRsvpCta={canShowRsvpCta}
+            isOnlineOnly={isOnlineOnlyVenue}
             onPrimaryAction={onPrimaryRsvpAction}
             style={sectionStyle}
           />,
@@ -1236,9 +1300,22 @@ export function RoyalBotanicalInvitationView({
                 <span>ENVELOPE</span>
               </button>
             ) : null}
-            {onPrimaryRsvpAction ? (
+            {heroShowCta && heroExternalUrl && heroCtaLabel ? (
+              <a
+                href={heroExternalUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="royal-botanical-topbar-cta"
+                className="inline-flex max-w-[160px] cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-[10px] font-semibold tracking-[0.2em] uppercase text-[#FBF9F2] transition-opacity hover:opacity-90"
+                style={{ backgroundColor: 'var(--inv-accent, #3E4C30)' }}
+              >
+                <span className="truncate">{heroCtaLabel}</span>
+                <ExternalLink className="size-3 shrink-0" aria-hidden="true" />
+              </a>
+            ) : heroShowCta && canShowRsvpCta && onPrimaryRsvpAction ? (
               <button
                 type="button"
+                data-testid="royal-botanical-topbar-rsvp"
                 onClick={onPrimaryRsvpAction}
                 className="cursor-pointer rounded-full px-4 py-1.5 text-[10px] font-semibold tracking-[0.2em] uppercase text-[#FBF9F2] transition-opacity hover:opacity-90"
                 style={{ backgroundColor: 'var(--inv-accent, #3E4C30)' }}
