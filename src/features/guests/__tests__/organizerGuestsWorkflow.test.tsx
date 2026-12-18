@@ -12,6 +12,7 @@ import type {
 import type { Tables } from '@/types/database.types';
 
 const TEST_USER_ID = '11111111-1111-4111-8111-111111111111';
+const OTHER_ADMIN_USER_ID = '99999999-9999-4999-8999-999999999999';
 const TEST_WORKSPACE_ID = '22222222-2222-4222-8222-222222222222';
 const TEST_WEDDING: Tables<'weddings'> = {
   id: '33333333-3333-4333-8333-333333333333',
@@ -37,7 +38,7 @@ afterEach(() => {
 });
 
 describe('WeddingGuestDirectoryManager — Households, CSV Import, QR Issuance & RBAC (P6-AC07..09, P6-AC12)', () => {
-  it('supports CSV preview & atomic import, one-time 256-bit link + vector <QRCodeSVG /> issuance, and instant revocation', async () => {
+  it('supports CSV preview & atomic import, shared Vault 256-bit link + vector <QRCodeSVG /> issuance across admins, two-step rotation/revocation, and cleanup', async () => {
     const user = userEvent.setup();
 
     let state: WeddingGuestDirectory = {
@@ -51,7 +52,10 @@ describe('WeddingGuestDirectoryManager — Households, CSV Import, QR Issuance &
 
     const groupId = '44444444-4444-4444-8444-444444444444';
     const invId = '55555555-5555-4555-8555-555555555555';
+    const invId2 = '55555555-5555-4555-8555-555555555556';
     const issuedRawToken = 'OneTimeIssued256BitBase64UrlToken_012345678';
+    const rotatedRawToken = 'RotatedShared256BitBase64UrlToken_01234567';
+    let currentTokenInVault: string | null = null;
 
     vi.spyOn(organizerGuestsApi, 'fetchWeddingGuestDirectory').mockImplementation(
       async () => state,
@@ -93,6 +97,8 @@ describe('WeddingGuestDirectoryManager — Households, CSV Import, QR Issuance &
             ],
             activeInvitation: null,
             revokedCount: 0,
+            hasStoredToken: false,
+            activeInvitationIssuerName: null,
           },
         ],
         totalHouseholds: 1,
@@ -109,10 +115,16 @@ describe('WeddingGuestDirectoryManager — Households, CSV Import, QR Issuance &
       };
     });
 
+    let issueCount = 0;
     vi.spyOn(organizerGuestsApi, 'issueOrganizerHouseholdInvitation').mockImplementation(
       async () => {
+        issueCount += 1;
+        const isFirst = issueCount === 1;
+        const nextInvId = isFirst ? invId : invId2;
+        const nextToken = isFirst ? issuedRawToken : rotatedRawToken;
+        currentTokenInVault = nextToken;
         const activeInvitation: SafeInvitationRow = {
-          id: invId,
+          id: nextInvId,
           group_id: groupId,
           wedding_id: TEST_WEDDING.id,
           workspace_id: TEST_WORKSPACE_ID,
@@ -120,7 +132,7 @@ describe('WeddingGuestDirectoryManager — Households, CSV Import, QR Issuance &
           delivery_status: 'not_shared',
           expires_at: null,
           revoked_at: null,
-          issued_by: TEST_USER_ID,
+          issued_by: isFirst ? TEST_USER_ID : OTHER_ADMIN_USER_ID,
           created_at: '2026-11-19T15:05:00.000Z',
           updated_at: '2026-11-19T15:05:00.000Z',
         };
@@ -130,19 +142,30 @@ describe('WeddingGuestDirectoryManager — Households, CSV Import, QR Issuance &
           households: state.households.map((item) => ({
             ...item,
             activeInvitation,
+            revokedCount: isFirst ? 0 : 1,
+            hasStoredToken: true,
+            activeInvitationIssuerName: isFirst ? 'Lovely Jean' : 'Louise Jelly',
           })),
         };
         return {
-          rawToken: issuedRawToken,
+          rawToken: nextToken,
           invitation: activeInvitation,
         };
       },
     );
 
+    const revealSpy = vi
+      .spyOn(organizerGuestsApi, 'revealOrganizerHouseholdInvitationToken')
+      .mockImplementation(async ({ invitationId }) => ({
+        invitationId,
+        rawToken: currentTokenInVault,
+      }));
+
     vi.spyOn(organizerGuestsApi, 'revokeOrganizerHouseholdInvitation').mockImplementation(
-      async () => {
+      async ({ invitationId }) => {
+        currentTokenInVault = null;
         const revoked: SafeInvitationRow = {
-          id: invId,
+          id: invitationId,
           group_id: groupId,
           wedding_id: TEST_WEDDING.id,
           workspace_id: TEST_WORKSPACE_ID,
@@ -160,7 +183,9 @@ describe('WeddingGuestDirectoryManager — Households, CSV Import, QR Issuance &
           households: state.households.map((item) => ({
             ...item,
             activeInvitation: null,
-            revokedCount: 1,
+            revokedCount: item.revokedCount + 1,
+            hasStoredToken: false,
+            activeInvitationIssuerName: null,
           })),
         };
         return revoked;
@@ -195,12 +220,21 @@ describe('WeddingGuestDirectoryManager — Households, CSV Import, QR Issuance &
     expect(screen.getByTestId('metric-total-households')).toHaveTextContent('1');
     expect(screen.getByTestId('metric-total-capacity')).toHaveTextContent('4');
 
-    // Issue 256-bit link & vector QR code -> rendered directly after this household card
+    // Issue 256-bit link & vector QR code -> rendered directly after this household card, NOT written to localStorage
     await user.click(screen.getByTestId(`issue-invitation-${groupId}`));
     const qrCard = await screen.findByTestId('issued-invitation-qr-card');
     expect(qrCard).toBeInTheDocument();
+    expect(qrCard).toHaveTextContent('Shared Link & QR Issued');
     expect(householdCard.nextElementSibling).toBe(qrCard);
     expect(screen.getByTestId(`saved-invitation-bar-${groupId}`)).toBeInTheDocument();
+    expect(screen.getByTestId(`invitation-controls-${groupId}`)).toHaveTextContent(
+      'Issued by Lovely Jean',
+    );
+    expect(
+      window.localStorage.getItem(
+        getSavedInvitationLinksStorageKey(TEST_USER_ID, TEST_WORKSPACE_ID, TEST_WEDDING.id),
+      ),
+    ).toBeNull();
 
     const urlInput = screen.getByTestId('issued-invitation-url-input') as HTMLInputElement;
     expect(urlInput.value).toContain(`/i/${issuedRawToken}`);
@@ -208,12 +242,12 @@ describe('WeddingGuestDirectoryManager — Households, CSV Import, QR Issuance &
     const qrWrapper = screen.getByTestId('issued-invitation-qr-svg');
     expect(qrWrapper.querySelector('svg')).not.toBeNull();
 
-    // Dismiss QR card -> saved-link bar stays visible on the household card
+    // Dismiss QR card -> shared-link bar stays visible on the household card
     await user.click(screen.getByTestId('dismiss-issued-qr-button'));
     expect(screen.queryByTestId('issued-invitation-qr-card')).not.toBeInTheDocument();
     expect(screen.getByTestId(`saved-invitation-bar-${groupId}`)).toBeInTheDocument();
 
-    // Reload / remount directory -> saved link remains available on this browser and can be reopened
+    // Different admin mounts directory on another device -> reveals exact same Vault link & QR
     unmount();
     const freshQueryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
@@ -221,9 +255,9 @@ describe('WeddingGuestDirectoryManager — Households, CSV Import, QR Issuance &
     render(
       <QueryClientProvider client={freshQueryClient}>
         <WeddingGuestDirectoryManager
-          userId={TEST_USER_ID}
+          userId={OTHER_ADMIN_USER_ID}
           workspaceId={TEST_WORKSPACE_ID}
-          callerRole="editor"
+          callerRole="admin"
           wedding={TEST_WEDDING}
         />
       </QueryClientProvider>,
@@ -231,22 +265,195 @@ describe('WeddingGuestDirectoryManager — Households, CSV Import, QR Issuance &
 
     expect(await screen.findByTestId(`saved-invitation-bar-${groupId}`)).toBeInTheDocument();
     await user.click(screen.getByTestId(`toggle-saved-qr-${groupId}`));
+    expect(revealSpy).toHaveBeenCalledWith({
+      workspaceId: TEST_WORKSPACE_ID,
+      weddingId: TEST_WEDDING.id,
+      invitationId: invId,
+    });
     const reopenedQrCard = await screen.findByTestId('issued-invitation-qr-card');
-    expect(reopenedQrCard).toHaveTextContent('Saved Link (This Browser)');
+    expect(reopenedQrCard).toHaveTextContent('Active Shared Link');
     expect((screen.getByTestId('issued-invitation-url-input') as HTMLInputElement).value).toContain(
       `/i/${issuedRawToken}`,
     );
 
-    // Revoke link -> hides QR card, removes saved-link bar, clears localStorage, and marks household No Active Link
+    // Rotate link requires two-step confirmation -> rotates to new shared token
+    await user.click(screen.getByTestId(`issue-invitation-${groupId}`));
+    expect(screen.getByTestId(`rotate-warning-${groupId}`)).toBeInTheDocument();
+    await user.click(screen.getByTestId(`confirm-rotate-invitation-${groupId}`));
+    expect(await screen.findByTestId(`invitation-controls-${groupId}`)).toHaveTextContent(
+      'Issued by Louise Jelly',
+    );
+    expect((screen.getByTestId('issued-invitation-url-input') as HTMLInputElement).value).toContain(
+      `/i/${rotatedRawToken}`,
+    );
+
+    // Revoke link requires two-step confirmation -> hides QR card, removes shared-link bar, marks No Active Link
     await user.click(screen.getByTestId(`revoke-invitation-${groupId}`));
+    expect(screen.getByTestId(`revoke-warning-${groupId}`)).toBeInTheDocument();
+    await user.click(screen.getByTestId(`confirm-revoke-invitation-${groupId}`));
     expect(await screen.findByTestId(`inv-status-${groupId}`)).toHaveTextContent('No Active Link');
     expect(screen.queryByTestId('issued-invitation-qr-card')).not.toBeInTheDocument();
     expect(screen.queryByTestId(`saved-invitation-bar-${groupId}`)).not.toBeInTheDocument();
     expect(
       window.localStorage.getItem(
-        getSavedInvitationLinksStorageKey(TEST_USER_ID, TEST_WORKSPACE_ID, TEST_WEDDING.id),
+        getSavedInvitationLinksStorageKey(OTHER_ADMIN_USER_ID, TEST_WORKSPACE_ID, TEST_WEDDING.id),
       ),
     ).toBeNull();
+  });
+
+  it('handles legacy unsynced links, auto-syncs localStorage tokens with hash verification, and hides link actions from viewers', async () => {
+    const groupSyncedId = 'aaaaaaaa-1111-4111-8111-111111111111';
+    const invLegacySyncId = 'bbbbbbbb-2222-4222-8222-222222222222';
+    const groupRemoteLegacyId = 'cccccccc-3333-4333-8333-333333333333';
+    const invRemoteLegacyId = 'dddddddd-4444-4444-8444-444444444444';
+    const legacyToken = 'LegacyBrowserToken_0123456789abcdefghijkl';
+
+    window.localStorage.setItem(
+      getSavedInvitationLinksStorageKey(TEST_USER_ID, TEST_WORKSPACE_ID, TEST_WEDDING.id),
+      JSON.stringify({ [invLegacySyncId]: legacyToken }),
+    );
+
+    let syncedToVault = false;
+    vi.spyOn(organizerGuestsApi, 'fetchWeddingGuestDirectory').mockImplementation(async () => ({
+      households: [
+        {
+          group: {
+            id: groupSyncedId,
+            wedding_id: TEST_WEDDING.id,
+            workspace_id: TEST_WORKSPACE_ID,
+            display_name: 'Leilani Maureal Family',
+            max_attendees: 4,
+            notes: '',
+            sort_order: 0,
+            created_by: TEST_USER_ID,
+            created_at: '2026-11-19T15:00:00.000Z',
+            updated_at: '2026-11-19T15:00:00.000Z',
+          },
+          guests: [],
+          activeInvitation: {
+            id: invLegacySyncId,
+            group_id: groupSyncedId,
+            wedding_id: TEST_WEDDING.id,
+            workspace_id: TEST_WORKSPACE_ID,
+            status: 'active',
+            delivery_status: 'shared',
+            expires_at: null,
+            revoked_at: null,
+            issued_by: TEST_USER_ID,
+            created_at: '2026-11-19T15:05:00.000Z',
+            updated_at: '2026-11-19T15:05:00.000Z',
+          },
+          revokedCount: 0,
+          hasStoredToken: syncedToVault,
+          activeInvitationIssuerName: 'Louise Jelly',
+        },
+        {
+          group: {
+            id: groupRemoteLegacyId,
+            wedding_id: TEST_WEDDING.id,
+            workspace_id: TEST_WORKSPACE_ID,
+            display_name: 'Sola Family',
+            max_attendees: 2,
+            notes: '',
+            sort_order: 1,
+            created_by: OTHER_ADMIN_USER_ID,
+            created_at: '2026-11-19T15:00:00.000Z',
+            updated_at: '2026-11-19T15:00:00.000Z',
+          },
+          guests: [],
+          activeInvitation: {
+            id: invRemoteLegacyId,
+            group_id: groupRemoteLegacyId,
+            wedding_id: TEST_WEDDING.id,
+            workspace_id: TEST_WORKSPACE_ID,
+            status: 'active',
+            delivery_status: 'not_shared',
+            expires_at: null,
+            revoked_at: null,
+            issued_by: OTHER_ADMIN_USER_ID,
+            created_at: '2026-11-19T15:05:00.000Z',
+            updated_at: '2026-11-19T15:05:00.000Z',
+          },
+          revokedCount: 0,
+          hasStoredToken: false,
+          activeInvitationIssuerName: 'Lovely Jean',
+        },
+      ],
+      totalHouseholds: 2,
+      totalGuests: 0,
+      totalCapacity: 6,
+      activeLinksCount: 2,
+      sharedLinksCount: 1,
+    }));
+
+    const syncSpy = vi
+      .spyOn(organizerGuestsApi, 'syncOrganizerHouseholdInvitationToken')
+      .mockImplementation(async () => {
+        syncedToVault = true;
+        return { synced: true, alreadyStored: false };
+      });
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    const { unmount } = render(
+      <QueryClientProvider client={queryClient}>
+        <WeddingGuestDirectoryManager
+          userId={TEST_USER_ID}
+          workspaceId={TEST_WORKSPACE_ID}
+          callerRole="admin"
+          wedding={TEST_WEDDING}
+        />
+      </QueryClientProvider>,
+    );
+
+    // Legacy link missing Vault & localStorage shows clear issuer notice without Copy Link
+    const legacyBar = await screen.findByTestId(`legacy-invitation-bar-${groupRemoteLegacyId}`);
+    expect(legacyBar).toHaveTextContent('Issued by Lovely Jean before shared sync');
+    expect(screen.queryByTestId(`copy-saved-link-${groupRemoteLegacyId}`)).not.toBeInTheDocument();
+
+    // Legacy link present in localStorage auto-syncs to Vault and clears localStorage
+    expect(await screen.findByTestId(`saved-invitation-bar-${groupSyncedId}`)).toBeInTheDocument();
+    await vi.waitFor(() => {
+      expect(syncSpy).toHaveBeenCalledWith({
+        workspaceId: TEST_WORKSPACE_ID,
+        weddingId: TEST_WEDDING.id,
+        invitationId: invLegacySyncId,
+        rawToken: legacyToken,
+      });
+      expect(
+        window.localStorage.getItem(
+          getSavedInvitationLinksStorageKey(TEST_USER_ID, TEST_WORKSPACE_ID, TEST_WEDDING.id),
+        ),
+      ).toBeNull();
+    });
+
+    // Viewer sees issuer attribution but no link actions or bars
+    unmount();
+    const viewerQueryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={viewerQueryClient}>
+        <WeddingGuestDirectoryManager
+          userId={OTHER_ADMIN_USER_ID}
+          workspaceId={TEST_WORKSPACE_ID}
+          callerRole="viewer"
+          wedding={TEST_WEDDING}
+        />
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByTestId(`invitation-controls-${groupSyncedId}`)).toHaveTextContent(
+      'Issued by Louise Jelly',
+    );
+    expect(screen.queryByTestId(`saved-invitation-bar-${groupSyncedId}`)).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId(`legacy-invitation-bar-${groupRemoteLegacyId}`),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId(`issue-invitation-${groupSyncedId}`)).not.toBeInTheDocument();
+    expect(screen.queryByTestId(`revoke-invitation-${groupSyncedId}`)).not.toBeInTheDocument();
   });
 
   it('enforces strict read-only UX when callerRole is viewer', async () => {
@@ -301,6 +508,8 @@ describe('WeddingGuestDirectoryManager — Households, CSV Import, QR Issuance &
           guests: [],
           activeInvitation: null,
           revokedCount: 0,
+          hasStoredToken: false,
+          activeInvitationIssuerName: null,
         },
       ],
       totalHouseholds: 1,

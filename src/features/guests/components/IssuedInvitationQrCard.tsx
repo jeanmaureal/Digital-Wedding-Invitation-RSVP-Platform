@@ -11,7 +11,7 @@ export interface IssuedInvitationQrCardProps {
   readonly householdName: string;
   readonly rawToken: string;
   readonly expiresAt: string | null;
-  readonly isSavedLocally?: boolean | undefined;
+  readonly isSyncedToWorkspace?: boolean | undefined;
   readonly isReopened?: boolean | undefined;
   readonly onDismiss: () => void;
 }
@@ -29,7 +29,7 @@ export function IssuedInvitationQrCard({
   householdName,
   rawToken,
   expiresAt,
-  isSavedLocally = false,
+  isSyncedToWorkspace = true,
   isReopened = false,
   onDismiss,
 }: IssuedInvitationQrCardProps): JSX.Element {
@@ -77,7 +77,13 @@ export function IssuedInvitationQrCard({
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="secondary" className="gap-1.5">
                 <ShieldCheck className="size-3.5" aria-hidden="true" />
-                {isReopened ? 'Saved Link (This Browser)' : 'One-Time Hashed Link Issued'}
+                {isSyncedToWorkspace
+                  ? isReopened
+                    ? 'Active Shared Link'
+                    : 'Shared Link & QR Issued'
+                  : isReopened
+                    ? 'Saved Link (This Browser)'
+                    : 'One-Time Hashed Link Issued'}
               </Badge>
               {expiresAt ? (
                 <Badge variant="outline">
@@ -91,9 +97,9 @@ export function IssuedInvitationQrCard({
               Personal Invitation Link &amp; QR for {householdName}
             </CardTitle>
             <CardDescription>
-              {isSavedLocally
-                ? 'Copy this link or download the printable QR code. For guest privacy, PostgreSQL stores only a SHA-256 hash — a copy of this link is saved only on this browser so you can review or re-share it later on this device.'
-                : 'Copy this link or download the printable QR code now. For guest privacy, PostgreSQL stores only a SHA-256 hash — this raw link will not be shown again once dismissed, though you can rotate a new link anytime.'}
+              {isSyncedToWorkspace
+                ? 'Copy this link or download the printable QR code. All workspace owners, admins, and editors see this exact same active link and QR (stored encrypted in Supabase Vault, while public access verifies only its SHA-256 hash). Rotating or revoking deletes it immediately.'
+                : 'Copy this link or download the printable QR code now. This link was saved only on this browser before shared sync was enabled and is currently syncing to your workspace.'}
             </CardDescription>
           </div>
           <Button

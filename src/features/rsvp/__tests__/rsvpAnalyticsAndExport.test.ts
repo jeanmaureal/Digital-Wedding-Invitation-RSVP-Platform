@@ -298,6 +298,8 @@ describe('computeWeddingRsvpAnalytics & CSV Builders (P8-AC07, P8-AC09, P8-AC10)
               updated_at: '2026-11-20T00:00:00.000Z',
             },
             revokedCount: 0,
+            hasStoredToken: true,
+            activeInvitationIssuerName: null,
           },
         ],
       },

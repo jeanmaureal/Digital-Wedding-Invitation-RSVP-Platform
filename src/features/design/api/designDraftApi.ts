@@ -123,7 +123,7 @@ export async function updateWeddingThemeDraft(
     .update({
       preset_id: parsedConfig.data.presetId,
       schema_version: parsedConfig.data.schemaVersion,
-      token_overrides: parsedConfig.data.tokenOverrides as unknown as Json,
+      token_overrides: parsedConfig.data.tokenOverrides as unknown as NonNullable<Json>,
     })
     .eq('workspace_id', params.workspaceId)
     .eq('wedding_id', params.weddingId)
@@ -167,7 +167,7 @@ export async function updateWeddingSectionDraft(
     .update({
       is_visible: parsedSection.data.isVisible,
       schema_version: parsedSection.data.schemaVersion,
-      content: parsedSection.data.content as unknown as Json,
+      content: parsedSection.data.content as unknown as NonNullable<Json>,
     })
     .eq('workspace_id', params.workspaceId)
     .eq('wedding_id', params.weddingId)

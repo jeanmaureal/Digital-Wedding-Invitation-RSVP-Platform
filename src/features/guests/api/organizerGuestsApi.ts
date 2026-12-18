@@ -47,7 +47,30 @@ const rpcImportSummarySchema = z.object({
   skippedGuestCount: z.number().int().min(0).default(0),
 });
 
+const rpcInvitationVaultStateSchema = z.record(
+  z.string(),
+  z.object({
+    hasStoredToken: z.boolean(),
+    issuerName: z.string().nullable(),
+  }),
+);
+
+const rpcRevealedInvitationTokenSchema = z.object({
+  invitationId: z.uuid(),
+  rawToken: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{32,128}$/)
+    .nullable(),
+});
+
+const rpcSyncInvitationTokenSchema = z.object({
+  synced: z.boolean(),
+  alreadyStored: z.boolean(),
+});
+
 export type ImportWeddingGuestsSummary = z.infer<typeof rpcImportSummarySchema>;
+export type RevealedInvitationTokenPayload = z.infer<typeof rpcRevealedInvitationTokenSchema>;
+export type SyncInvitationTokenResult = z.infer<typeof rpcSyncInvitationTokenSchema>;
 
 function mapRpcInvitationToRow(parsed: z.infer<typeof rpcSafeInvitationSchema>): SafeInvitationRow {
   return {
@@ -83,7 +106,7 @@ export async function fetchWeddingGuestDirectory(params: {
 }): Promise<WeddingGuestDirectory> {
   const client = requireClient(params.client);
 
-  const [groupsRes, guestsRes, invitationsRes] = await Promise.all([
+  const [groupsRes, guestsRes, invitationsRes, vaultStateRes] = await Promise.all([
     client
       .from('guest_groups')
       .select(
@@ -108,6 +131,10 @@ export async function fetchWeddingGuestDirectory(params: {
       .eq('workspace_id', params.workspaceId)
       .eq('wedding_id', params.weddingId)
       .order('created_at', { ascending: false }),
+    client.rpc('get_wedding_invitation_vault_state', {
+      p_workspace_id: params.workspaceId,
+      p_wedding_id: params.weddingId,
+    }),
   ]);
 
   if (groupsRes.error) {
@@ -119,6 +146,11 @@ export async function fetchWeddingGuestDirectory(params: {
   if (invitationsRes.error) {
     throw translateGuestError(invitationsRes.error);
   }
+  if (vaultStateRes.error) {
+    throw translateGuestError(vaultStateRes.error);
+  }
+
+  const vaultStateByInvitationId = rpcInvitationVaultStateSchema.parse(vaultStateRes.data ?? {});
 
   const groups: readonly GuestGroupRow[] = groupsRes.data ?? [];
   const guests: readonly GuestRow[] = guestsRes.data ?? [];
@@ -167,11 +199,18 @@ export async function fetchWeddingGuestDirectory(params: {
       }
     }
 
+    const vaultMeta = activeInvitation
+      ? (vaultStateByInvitationId[activeInvitation.id] ??
+        vaultStateByInvitationId[activeInvitation.id.toLowerCase()])
+      : undefined;
+
     return {
       group,
       guests: groupGuests,
       activeInvitation,
       revokedCount,
+      hasStoredToken: vaultMeta?.hasStoredToken ?? false,
+      activeInvitationIssuerName: vaultMeta?.issuerName ?? null,
     };
   });
 
@@ -487,4 +526,48 @@ export async function updateOrganizerHouseholdInvitation(params: {
   }
 
   return mapRpcInvitationToRow(rpcSafeInvitationSchema.parse(data));
+}
+
+export async function revealOrganizerHouseholdInvitationToken(params: {
+  readonly workspaceId: string;
+  readonly weddingId: string;
+  readonly invitationId: string;
+  readonly client?: TypedSupabaseClient | null;
+}): Promise<RevealedInvitationTokenPayload> {
+  const client = requireClient(params.client);
+
+  const { data, error } = await client.rpc('reveal_household_invitation_token', {
+    p_workspace_id: params.workspaceId,
+    p_wedding_id: params.weddingId,
+    p_invitation_id: params.invitationId,
+  });
+
+  if (error) {
+    throw translateGuestError(error);
+  }
+
+  return rpcRevealedInvitationTokenSchema.parse(data);
+}
+
+export async function syncOrganizerHouseholdInvitationToken(params: {
+  readonly workspaceId: string;
+  readonly weddingId: string;
+  readonly invitationId: string;
+  readonly rawToken: string;
+  readonly client?: TypedSupabaseClient | null;
+}): Promise<SyncInvitationTokenResult> {
+  const client = requireClient(params.client);
+
+  const { data, error } = await client.rpc('sync_household_invitation_token', {
+    p_workspace_id: params.workspaceId,
+    p_wedding_id: params.weddingId,
+    p_invitation_id: params.invitationId,
+    p_raw_token: params.rawToken,
+  });
+
+  if (error) {
+    throw translateGuestError(error);
+  }
+
+  return rpcSyncInvitationTokenSchema.parse(data);
 }

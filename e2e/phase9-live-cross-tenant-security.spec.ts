@@ -258,6 +258,7 @@ test.describe('Phase 9 Live 3-Context Cross-Tenant Security, Stored-XSS & Token 
       await page.getByTestId('rsvps-open-guests-link').click();
       await expect(delgadoCard).toBeVisible({ timeout: 15_000 });
       await delgadoCard.locator('[data-testid^="revoke-invitation-"]').click();
+      await delgadoCard.locator('[data-testid^="confirm-revoke-invitation-"]').click();
       await expect(delgadoCard.locator('[data-testid^="inv-status-"]')).toHaveText(
         'No Active Link',
         { timeout: 10_000 },

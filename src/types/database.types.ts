@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.18"
+    PostgrestVersion: "17.1"
   }
   graphql_public: {
     Tables: {
@@ -52,6 +52,7 @@ export type Database = {
           wedding_id: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -103,6 +104,7 @@ export type Database = {
           wedding_id: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           dietary_notes?: string
@@ -160,6 +162,7 @@ export type Database = {
           wedding_id: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           delivery_status?: Database["public"]["Enums"]["invitation_delivery_status"]
@@ -206,6 +209,7 @@ export type Database = {
           id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -225,7 +229,7 @@ export type Database = {
       published_versions: {
         Row: {
           access_mode: Database["public"]["Enums"]["wedding_access_mode"]
-          content_snapshot: Json
+          content_snapshot: NonNullable<Json>
           id: string
           is_active: boolean
           published_at: string
@@ -235,9 +239,10 @@ export type Database = {
           wedding_id: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           access_mode?: Database["public"]["Enums"]["wedding_access_mode"]
-          content_snapshot: Json
+          content_snapshot: NonNullable<Json>
           id?: string
           is_active?: boolean
           published_at?: string
@@ -249,7 +254,7 @@ export type Database = {
         }
         Update: {
           access_mode?: Database["public"]["Enums"]["wedding_access_mode"]
-          content_snapshot?: Json
+          content_snapshot?: NonNullable<Json>
           id?: string
           is_active?: boolean
           published_at?: string
@@ -281,6 +286,7 @@ export type Database = {
           wedding_id: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           answer_text?: string
           created_at?: string
@@ -333,6 +339,7 @@ export type Database = {
           wedding_id: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           attendance_status: Database["public"]["Enums"]["rsvp_attendance_status"]
           created_at?: string
@@ -381,20 +388,21 @@ export type Database = {
           id: string
           is_required: boolean
           label: string
-          options: Json
+          options: NonNullable<Json>
           question_type: Database["public"]["Enums"]["rsvp_question_type"]
           sort_order: number
           updated_at: string
           wedding_id: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           help_text?: string
           id?: string
           is_required?: boolean
           label: string
-          options?: Json
+          options?: NonNullable<Json>
           question_type?: Database["public"]["Enums"]["rsvp_question_type"]
           sort_order?: number
           updated_at?: string
@@ -407,7 +415,7 @@ export type Database = {
           id?: string
           is_required?: boolean
           label?: string
-          options?: Json
+          options?: NonNullable<Json>
           question_type?: Database["public"]["Enums"]["rsvp_question_type"]
           sort_order?: number
           updated_at?: string
@@ -439,6 +447,7 @@ export type Database = {
           wedding_id: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           additional_guests_count?: number
           attending_count: number
@@ -486,7 +495,7 @@ export type Database = {
       }
       wedding_sections: {
         Row: {
-          content: Json
+          content: NonNullable<Json>
           created_at: string
           id: string
           is_visible: boolean
@@ -497,8 +506,9 @@ export type Database = {
           wedding_id: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
-          content?: Json
+          content?: NonNullable<Json>
           created_at?: string
           id?: string
           is_visible?: boolean
@@ -510,7 +520,7 @@ export type Database = {
           workspace_id: string
         }
         Update: {
-          content?: Json
+          content?: NonNullable<Json>
           created_at?: string
           id?: string
           is_visible?: boolean
@@ -548,6 +558,7 @@ export type Database = {
           wedding_id: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           access_mode?: Database["public"]["Enums"]["wedding_access_mode"]
           allow_plus_ones_default?: boolean
@@ -595,16 +606,17 @@ export type Database = {
           created_at: string
           preset_id: Database["public"]["Enums"]["wedding_theme_preset"]
           schema_version: number
-          token_overrides: Json
+          token_overrides: NonNullable<Json>
           updated_at: string
           wedding_id: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           preset_id?: Database["public"]["Enums"]["wedding_theme_preset"]
           schema_version?: number
-          token_overrides?: Json
+          token_overrides?: NonNullable<Json>
           updated_at?: string
           wedding_id: string
           workspace_id: string
@@ -613,7 +625,7 @@ export type Database = {
           created_at?: string
           preset_id?: Database["public"]["Enums"]["wedding_theme_preset"]
           schema_version?: number
-          token_overrides?: Json
+          token_overrides?: NonNullable<Json>
           updated_at?: string
           wedding_id?: string
           workspace_id?: string
@@ -646,6 +658,7 @@ export type Database = {
           venue_name: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           archived_at?: string | null
           created_at?: string
@@ -707,6 +720,7 @@ export type Database = {
           user_id: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -758,6 +772,7 @@ export type Database = {
           slug: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -900,7 +915,11 @@ export type Database = {
         }
       }
       get_public_wedding_by_slug: { Args: { p_slug: string }; Returns: Json }
-      health_check: { Args: never; Returns: Json }
+      get_wedding_invitation_vault_state: {
+        Args: { p_wedding_id: string; p_workspace_id: string }
+        Returns: Json
+      }
+      health_check: { Args: Record<PropertyKey, never>; Returns: Json }
       import_wedding_guests: {
         Args: {
           p_households: Json
@@ -938,7 +957,7 @@ export type Database = {
         Args: { p_wedding_id: string; p_workspace_id: string }
         Returns: {
           access_mode: Database["public"]["Enums"]["wedding_access_mode"]
-          content_snapshot: Json
+          content_snapshot: NonNullable<Json>
           id: string
           is_active: boolean
           published_at: string
@@ -966,7 +985,7 @@ export type Database = {
           p_workspace_id: string
         }
         Returns: {
-          content: Json
+          content: NonNullable<Json>
           created_at: string
           id: string
           is_visible: boolean
@@ -985,6 +1004,14 @@ export type Database = {
         }
       }
       resolve_invitation_by_token: { Args: { p_token: string }; Returns: Json }
+      reveal_household_invitation_token: {
+        Args: {
+          p_invitation_id: string
+          p_wedding_id: string
+          p_workspace_id: string
+        }
+        Returns: Json
+      }
       revoke_household_invitation: {
         Args: {
           p_invitation_id: string
@@ -1001,7 +1028,7 @@ export type Database = {
         }
         Returns: {
           access_mode: Database["public"]["Enums"]["wedding_access_mode"]
-          content_snapshot: Json
+          content_snapshot: NonNullable<Json>
           id: string
           is_active: boolean
           published_at: string
@@ -1020,6 +1047,15 @@ export type Database = {
       }
       submit_household_rsvp: {
         Args: { p_payload: Json; p_token: string }
+        Returns: Json
+      }
+      sync_household_invitation_token: {
+        Args: {
+          p_invitation_id: string
+          p_raw_token: string
+          p_wedding_id: string
+          p_workspace_id: string
+        }
         Returns: Json
       }
       unpublish_wedding: {
@@ -1095,8 +1131,8 @@ export type Database = {
         | "venue_travel"
         | "dress_code"
         | "faq_notes"
-        | "gift_registry"
         | "rsvp_banner"
+        | "gift_registry"
       wedding_status: "draft" | "published" | "archived"
       wedding_theme_preset:
         | "editorial_ivory"
@@ -1248,8 +1284,8 @@ export const Constants = {
         "venue_travel",
         "dress_code",
         "faq_notes",
-        "gift_registry",
         "rsvp_banner",
+        "gift_registry",
       ],
       wedding_status: ["draft", "published", "archived"],
       wedding_theme_preset: [

@@ -1,3 +1,8 @@
+/**
+ * Legacy browser-local migration helpers for invitation links issued before
+ * encrypted Supabase Vault sync was introduced. New links are never written to
+ * `localStorage`.
+ */
 const SAVED_INVITATION_LINKS_PREFIX = 'wedding_platform:saved_invitation_links:v1:';
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SAFE_RAW_TOKEN_PATTERN = /^[A-Za-z0-9_-]{32,128}$/;
@@ -64,25 +69,6 @@ export function readSavedInvitationTokens(
   } catch {
     return {};
   }
-}
-
-export function saveInvitationToken(
-  userId: string,
-  workspaceId: string,
-  weddingId: string,
-  invitationId: string,
-  rawToken: string,
-): Record<string, string> {
-  const current = readSavedInvitationTokens(userId, workspaceId, weddingId);
-  if (!UUID_PATTERN.test(invitationId) || !SAFE_RAW_TOKEN_PATTERN.test(rawToken)) {
-    return current;
-  }
-  const next: Record<string, string> = {
-    ...current,
-    [invitationId.toLowerCase()]: rawToken,
-  };
-  writeSavedInvitationTokens(userId, workspaceId, weddingId, next);
-  return next;
 }
 
 export function removeSavedInvitationToken(

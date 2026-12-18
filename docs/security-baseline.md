@@ -23,7 +23,7 @@
 
 ## 3. Guest Tokens, Public Routes & Media Isolation
 
-- **Invitation tokens:** Generate cryptographically random tokens (`>= 128 bits` entropy), store only their SHA-256 hash in PostgreSQL, support expiration and revocation, and never echo raw `:token` parameters into DOM error states or logs.
+- **Invitation tokens:** Generate cryptographically random tokens (`>= 128 bits` entropy). Store only their SHA-256 `token_hash` in `public.invitations` for public `/i/:token` verification, and store active raw tokens encrypted-at-rest in Supabase Vault (readable only by workspace `owner`, `admin`, and `editor` members via `SECURITY DEFINER` RPC and automatically deleted on rotation, revocation, or deletion). Support expiration and revocation, exclude raw and hashed tokens from logical backups, and never echo raw `:token` parameters into DOM error states or logs.
 - **Draft vs. public isolation:** Unauthenticated visitors can read only active `published_versions` snapshots for published weddings — never draft builder configs or `guests` / `guest_groups` directories.
 - **Media storage (deferred until Media phase):** Do not create unrestricted public storage buckets. Organizer draft uploads remain private by default; only assets explicitly referenced by published invitations are exposed for public read.
 - **Schema-driven rendering safety:** All theme and section configurations are validated with Zod; arbitrary HTML injection and script execution are prohibited.

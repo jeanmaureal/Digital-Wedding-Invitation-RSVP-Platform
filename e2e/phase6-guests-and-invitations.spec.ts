@@ -198,6 +198,7 @@ test.describe('Phase 6 Live Guest Directory, CSV Import, QR & Hashed /i/:token E
         .locator('[data-testid^="household-card-"]')
         .filter({ hasText: 'The Santos Household' });
       await santosCardAfter.locator('[data-testid^="issue-invitation-"]').click();
+      await santosCardAfter.locator('[data-testid^="confirm-rotate-invitation-"]').click();
       await expect(page.getByTestId('issued-invitation-qr-card')).toBeVisible({ timeout: 10_000 });
 
       const fullUrl2 = await page.getByTestId('issued-invitation-url-input').inputValue();
@@ -221,6 +222,7 @@ test.describe('Phase 6 Live Guest Directory, CSV Import, QR & Hashed /i/:token E
 
       // Organizer revokes token #2 -> immediately returns unavailable
       await santosCardAfter.locator('[data-testid^="revoke-invitation-"]').click();
+      await santosCardAfter.locator('[data-testid^="confirm-revoke-invitation-"]').click();
       await expect(santosCardAfter.locator('[data-testid^="inv-status-"]')).toHaveText(
         'No Active Link',
         { timeout: 10_000 },

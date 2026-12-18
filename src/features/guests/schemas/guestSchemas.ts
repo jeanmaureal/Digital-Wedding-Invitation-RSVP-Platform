@@ -122,6 +122,8 @@ export interface HouseholdWithDetails {
   readonly guests: readonly GuestRow[];
   readonly activeInvitation: SafeInvitationRow | null;
   readonly revokedCount: number;
+  readonly hasStoredToken: boolean;
+  readonly activeInvitationIssuerName: string | null;
 }
 
 export interface WeddingGuestDirectory {

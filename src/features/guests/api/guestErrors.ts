@@ -6,6 +6,7 @@ export type GuestDomainErrorCode =
   | 'INVITATION_NOT_FOUND'
   | 'INVALID_INVITATION_EXPIRY'
   | 'REVOKED_INVITATION_CANNOT_UPDATE'
+  | 'TOKEN_HASH_MISMATCH'
   | 'CSV_IMPORT_VALIDATION_ERROR'
   | 'UNSAFE_GUEST_PAYLOAD'
   | 'VALIDATION_ERROR'
@@ -49,6 +50,13 @@ export function translateGuestError(rawError: unknown): GuestDomainError {
     return new GuestDomainError(
       'REVOKED_INVITATION_CANNOT_UPDATE',
       'Revoked invitation links cannot be modified. Issue a rotated link instead.',
+    );
+  }
+
+  if (rawMessage.includes('TOKEN_HASH_MISMATCH:')) {
+    return new GuestDomainError(
+      'TOKEN_HASH_MISMATCH',
+      'The saved invitation link did not match the active invitation record.',
     );
   }
 
