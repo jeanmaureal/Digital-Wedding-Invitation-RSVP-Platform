@@ -688,6 +688,8 @@ describe('WeddingInvitationBuilder — Live Preview, Editors, Tokens, Reordering
 
     expect(screen.queryByTestId('venue-same-location-checkbox')).not.toBeInTheDocument();
     expect(screen.getByText(/Platform or stream name \(optional\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Zoom \/ virtual background photos/i)).toBeInTheDocument();
+    expect(screen.getByText('Add background')).toBeInTheDocument();
 
     const mapUrlInput = screen.getByTestId('venue-map-url-input');
     await user.clear(mapUrlInput);

@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { InvitationRenderer } from '@/features/design/components/InvitationRenderer';
 import { createStarterInvitationDocument } from '@/features/design/registry/sectionRegistry';
 import {
@@ -632,5 +632,100 @@ describe('Invitation Design System, Zod Validation & <InvitationRenderer /> (P3-
       'href',
       'https://zoom.us/j/123456789',
     );
+  });
+
+  it('renders downloadable Zoom virtual background photos in online-only mode and hides download buttons for in-person venues', async () => {
+    const baseDoc = createStarterInvitationDocument({
+      presetId: 'editorial_ivory',
+      wedding: {
+        title: 'Elena & Mateo — Online Viewing',
+        partnerOneName: 'Elena',
+        partnerTwoName: 'Mateo',
+        slug: 'elena-mateo-online',
+        eventDate: '2027-06-19',
+        venueName: 'Zoom Livestream',
+        venueLocation: 'Online Worldwide',
+        timezone: 'Asia/Manila',
+        rsvpDeadline: null,
+        isRsvpOpen: false,
+      },
+    });
+
+    const imageUrl =
+      'https://example.supabase.co/storage/v1/object/public/wedding-assets/w1/wed1/venues/bg-1.png';
+
+    const inPersonWithPhotoDoc: InvitationDocument = {
+      ...baseDoc,
+      sections: baseDoc.sections.map((s) =>
+        s.sectionType === 'venue_travel'
+          ? {
+              ...s,
+              content: {
+                ...s.content,
+                isOnlineOnly: false,
+                images: [{ id: 'bg-1', url: imageUrl, alt: 'Garden Chapel' }],
+              },
+            }
+          : s,
+      ),
+    };
+
+    const { unmount: unmountInPerson } = render(
+      <InvitationRenderer document={inPersonWithPhotoDoc} />,
+    );
+    expect(screen.getByTestId('venue-photo-gallery')).toBeInTheDocument();
+    expect(screen.queryByTestId('venue-photo-download-0')).not.toBeInTheDocument();
+    unmountInPerson();
+
+    const onlineWithPhotoDoc: InvitationDocument = {
+      ...baseDoc,
+      sections: baseDoc.sections.map((s) =>
+        s.sectionType === 'venue_travel'
+          ? {
+              ...s,
+              content: {
+                ...s.content,
+                isOnlineOnly: true,
+                images: [{ id: 'bg-1', url: imageUrl, alt: 'Classic Ivory Zoom' }],
+              },
+            }
+          : s,
+      ),
+    };
+
+    render(<InvitationRenderer document={onlineWithPhotoDoc} />);
+    expect(screen.getByText('Virtual Background')).toBeInTheDocument();
+    const downloadLink = screen.getByTestId('venue-photo-download-0');
+    expect(downloadLink).toHaveTextContent('Download Background');
+    expect(downloadLink).toHaveAttribute('href', `${imageUrl}?download=classic-ivory-zoom.png`);
+    expect(downloadLink).toHaveAttribute('download', 'classic-ivory-zoom.png');
+
+    const mockBlob = new Blob(['img'], { type: 'image/png' });
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      blob: () => Promise.resolve(mockBlob),
+    } as Response);
+    const createObjectUrlSpy = vi
+      .spyOn(URL, 'createObjectURL')
+      .mockReturnValue('blob:https://example.test/zoom-bg');
+    const revokeObjectUrlSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    const anchorClickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => {});
+
+    try {
+      fireEvent.click(downloadLink);
+
+      await waitFor(() => {
+        expect(fetchSpy).toHaveBeenCalledWith(imageUrl, { mode: 'cors' });
+        expect(createObjectUrlSpy).toHaveBeenCalledWith(mockBlob);
+        expect(anchorClickSpy).toHaveBeenCalledTimes(1);
+      });
+    } finally {
+      fetchSpy.mockRestore();
+      createObjectUrlSpy.mockRestore();
+      revokeObjectUrlSpy.mockRestore();
+      anchorClickSpy.mockRestore();
+    }
   });
 });

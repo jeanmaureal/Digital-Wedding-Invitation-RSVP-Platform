@@ -637,4 +637,59 @@ describe('Royal Botanical Envelope Theme (<InvitationRenderer />)', () => {
     expect(screen.queryByTestId('invitation-hero-cta')).not.toBeInTheDocument();
     expect(screen.queryByTestId('royal-botanical-topbar-rsvp')).not.toBeInTheDocument();
   });
+
+  it('renders downloadable Zoom virtual background photos in Royal Botanical online-only mode and hides download buttons for in-person venues', () => {
+    const baseDoc = buildRoyalBotanicalDoc();
+    const imageUrl =
+      'https://example.supabase.co/storage/v1/object/public/wedding-assets/w1/wed1/venues/rb-zoom.jpg';
+
+    const inPersonDoc = {
+      ...baseDoc,
+      sections: baseDoc.sections.map((section) =>
+        section.sectionType === 'venue_travel'
+          ? {
+              ...section,
+              content: {
+                ...section.content,
+                isOnlineOnly: false,
+                images: [{ id: 'rb-bg-1', url: imageUrl, alt: 'Garden Reception' }],
+              },
+            }
+          : section,
+      ),
+    };
+
+    const { unmount: unmountInPerson } = render(
+      <InvitationRenderer document={inPersonDoc} viewportMode="desktop" backdropMode="frame" />,
+    );
+    expect(screen.getByTestId('venue-photo-gallery')).toBeInTheDocument();
+    expect(screen.queryByTestId('venue-photo-download-0')).not.toBeInTheDocument();
+    unmountInPerson();
+
+    const onlineDoc = {
+      ...baseDoc,
+      sections: baseDoc.sections.map((section) =>
+        section.sectionType === 'venue_travel'
+          ? {
+              ...section,
+              content: {
+                ...section.content,
+                isOnlineOnly: true,
+                images: [{ id: 'rb-bg-1', url: imageUrl, alt: 'Royal Botanical Backdrop' }],
+              },
+            }
+          : section,
+      ),
+    };
+
+    render(<InvitationRenderer document={onlineDoc} viewportMode="desktop" backdropMode="frame" />);
+    const venueCard = screen.getByTestId('invitation-section-venue_travel');
+    expect(venueCard).toHaveTextContent('VIRTUAL BACKGROUND');
+    const downloadButton = within(venueCard).getByTestId('venue-photo-download-0');
+    expect(downloadButton).toHaveTextContent('Download Background');
+    expect(downloadButton).toHaveAttribute(
+      'href',
+      `${imageUrl}?download=royal-botanical-backdrop.jpg`,
+    );
+  });
 });

@@ -209,15 +209,16 @@ export function VenueTravelSectionEditor({
 
     const currentImages = getValues('images') ?? [];
     const remainingSlots = Math.max(0, 6 - currentImages.length);
+    const photoNoun = getValues('isOnlineOnly') ? 'background photos' : 'venue photos';
     if (remainingSlots === 0) {
-      setUploadError('You can attach up to 6 venue photos.');
+      setUploadError(`You can attach up to 6 ${photoNoun}.`);
       return;
     }
 
     const filesToUpload = files.slice(0, remainingSlots);
     const truncatedMessage =
       files.length > remainingSlots
-        ? `Only ${remainingSlots} ${remainingSlots === 1 ? 'photo' : 'photos'} could be added (maximum 6 venue photos).`
+        ? `Only ${remainingSlots} ${remainingSlots === 1 ? 'photo' : 'photos'} could be added (maximum 6 ${photoNoun}).`
         : null;
 
     setIsUploadingImages(true);
@@ -481,10 +482,15 @@ export function VenueTravelSectionEditor({
           <div>
             <p className="flex items-center gap-1.5 text-sm font-medium">
               <ImageIcon className="text-muted-foreground size-3.5" aria-hidden="true" />
-              <span>Venue photos ({watchedImages.length}/6)</span>
+              <span>
+                {isOnlineOnly ? 'Zoom / virtual background photos' : 'Venue photos'} (
+                {watchedImages.length}/6)
+              </span>
             </p>
             <p className="text-muted-foreground text-xs">
-              Optional photos to showcase the venue and balance a longer program.
+              {isOnlineOnly
+                ? 'Upload one or more 16:9 photos (e.g. 1920×1080) that online guests can download and use as their Zoom virtual background.'
+                : 'Optional photos to showcase the venue and balance a longer program.'}
             </p>
           </div>
 
@@ -509,7 +515,7 @@ export function VenueTravelSectionEditor({
             ) : (
               <Upload className="size-3.5" aria-hidden="true" />
             )}
-            Add photos
+            {isOnlineOnly ? 'Add background' : 'Add photos'}
           </label>
         </div>
 
@@ -523,16 +529,27 @@ export function VenueTravelSectionEditor({
                 data-testid={`venue-editor-image-${imgIdx}`}
                 className="bg-background space-y-2 rounded-md border p-2"
               >
-                <div className="relative aspect-[16/10] overflow-hidden rounded border">
+                <div
+                  className={`relative overflow-hidden rounded border ${
+                    isOnlineOnly ? 'bg-muted/30 aspect-video' : 'aspect-[16/10]'
+                  }`}
+                >
                   <img
                     src={img.url}
-                    alt={img.alt || `Venue photo ${imgIdx + 1}`}
-                    className="h-full w-full object-cover"
+                    alt={
+                      img.alt ||
+                      (isOnlineOnly
+                        ? `Virtual background ${imgIdx + 1}`
+                        : `Venue photo ${imgIdx + 1}`)
+                    }
+                    className={`h-full w-full ${isOnlineOnly ? 'object-contain' : 'object-cover'}`}
                   />
                 </div>
 
                 <Input
-                  placeholder="Caption (optional)"
+                  placeholder={
+                    isOnlineOnly ? 'Label (optional, e.g. Classic Ivory)' : 'Caption (optional)'
+                  }
                   maxLength={120}
                   disabled={!canEdit}
                   value={img.alt ?? ''}

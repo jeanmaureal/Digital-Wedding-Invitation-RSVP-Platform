@@ -1,4 +1,14 @@
-import { ArrowRight, Clock, ExternalLink, Images, Mail, MapPin, Video } from 'lucide-react';
+import {
+  ArrowRight,
+  Clock,
+  Download,
+  ExternalLink,
+  Images,
+  Loader2,
+  Mail,
+  MapPin,
+  Video,
+} from 'lucide-react';
 import { type CSSProperties, type JSX, useEffect, useState } from 'react';
 import {
   CornerTulipBranch,
@@ -14,6 +24,11 @@ import {
   formatMilestoneDate,
   hasMilestoneContent,
 } from '@/features/design/components/sections/storyMilestoneUtils';
+import {
+  buildSupabaseDownloadUrl,
+  buildVirtualBackgroundFilename,
+  downloadVirtualBackgroundImage,
+} from '@/features/design/components/sections/virtualBackgroundUtils';
 import type {
   DressCodeSectionContent,
   EventScheduleSectionContent,
@@ -700,6 +715,21 @@ function RoyalVenueCard({
   readonly content: VenueTravelSectionContent;
   readonly style: CSSProperties;
 }): JSX.Element {
+  const [downloadingImageId, setDownloadingImageId] = useState<string | null>(null);
+
+  const handleDownloadBackground = async (
+    imageId: string,
+    url: string,
+    filename: string,
+  ): Promise<void> => {
+    setDownloadingImageId(imageId);
+    try {
+      await downloadVirtualBackgroundImage(url, filename);
+    } finally {
+      setDownloadingImageId(null);
+    }
+  };
+
   const isOnlineOnly = content.isOnlineOnly === true;
   const primaryName =
     content.ceremonyVenueName.trim() ||
@@ -773,7 +803,7 @@ function RoyalVenueCard({
           />
         ) : null}
 
-        {venueImages.length > 0 ? (
+        {!isOnlineOnly && venueImages.length > 0 ? (
           <div
             data-testid="venue-photo-gallery"
             className={`grid pt-1 ${
@@ -867,6 +897,68 @@ function RoyalVenueCard({
           </a>
         ) : null}
       </div>
+
+      {isOnlineOnly && venueImages.length > 0 ? (
+        <div className="mt-6 space-y-3">
+          <div className="space-y-0.5">
+            <p className="text-[10px] font-semibold tracking-[0.2em] uppercase text-[#4B583D]">
+              {venueImages.length === 1 ? 'VIRTUAL BACKGROUND' : 'VIRTUAL BACKGROUNDS'}
+            </p>
+            <p className="text-xs text-[#6E7663]">
+              Download and set as your Zoom virtual background.
+            </p>
+          </div>
+          <div data-testid="venue-photo-gallery" className="grid grid-cols-1 gap-3">
+            {venueImages.map((img, idx) => {
+              const filename = buildVirtualBackgroundFilename(img.url, img.alt ?? '', idx);
+              const downloadHref = buildSupabaseDownloadUrl(img.url, filename);
+              const isDownloading = downloadingImageId === img.id;
+
+              return (
+                <figure
+                  key={img.id}
+                  data-testid={`venue-photo-item-${idx}`}
+                  className="space-y-2.5 overflow-hidden rounded-2xl border border-[#E4DABF] bg-[#F8F5EB] p-2.5"
+                >
+                  <img
+                    src={img.url}
+                    alt={img.alt || `Virtual background ${idx + 1}`}
+                    loading="lazy"
+                    className="aspect-video w-full rounded-xl bg-[#EFE9D8] object-contain"
+                  />
+                  {img.alt ? (
+                    <figcaption className="px-1.5 text-[11px] italic text-[#69705E]">
+                      {img.alt}
+                    </figcaption>
+                  ) : null}
+                  <a
+                    href={downloadHref}
+                    download={filename}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid={`venue-photo-download-${idx}`}
+                    aria-busy={isDownloading}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      if (downloadingImageId === null) {
+                        void handleDownloadBackground(img.id, img.url, filename);
+                      }
+                    }}
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-[#DCD2B4] bg-[#FBF9F2] px-4 py-2 text-xs font-medium text-[#3E4C30] transition-colors hover:bg-[#F3ECD6]"
+                  >
+                    {isDownloading ? (
+                      <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Download className="size-3.5" aria-hidden="true" />
+                    )}
+                    <span>{isDownloading ? 'Downloading…' : 'Download Background'}</span>
+                  </a>
+                </figure>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }
