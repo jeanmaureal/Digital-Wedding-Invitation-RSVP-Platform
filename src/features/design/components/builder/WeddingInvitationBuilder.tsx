@@ -532,6 +532,8 @@ export function WeddingInvitationBuilder({
                   key={`theme:${themePanelResetKey(draftDocument.theme.presetId)}`}
                   theme={draftDocument.theme}
                   canEdit={canEdit}
+                  partnerOneName={draftDocument.wedding.partnerOneName}
+                  partnerTwoName={draftDocument.wedding.partnerTwoName}
                   workspaceId={workspaceId}
                   weddingId={wedding.id}
                   client={client}

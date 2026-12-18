@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { InvitationRenderer } from '@/features/design/components/InvitationRenderer';
 import { createStarterInvitationDocument } from '@/features/design/registry/sectionRegistry';
@@ -384,5 +384,95 @@ describe('Invitation Design System, Zod Validation & <InvitationRenderer /> (P3-
     expect(screen.queryByTestId('venue-combined-card')).not.toBeInTheDocument();
     expect(screen.getByTestId('venue-ceremony-card')).toHaveTextContent('St. Mark Chapel');
     expect(screen.getByTestId('venue-reception-card')).toHaveTextContent('Grand Ballroom');
+  });
+
+  it('supports monogramOrder and monogramPreset/monogramImageUrl on editorial themes and rejects unsafe monogram inputs', () => {
+    const baseDoc = createStarterInvitationDocument({
+      presetId: 'editorial_ivory',
+      wedding: {
+        title: 'Sherwin & Jelly',
+        partnerOneName: 'Sherwin',
+        partnerTwoName: 'Jelly',
+        slug: 'sherwin-jelly',
+        eventDate: '2027-01-25',
+        venueName: 'Villa',
+        venueLocation: 'Bukidnon',
+        timezone: 'Asia/Manila',
+        rsvpDeadline: null,
+        isRsvpOpen: true,
+      },
+    });
+
+    // Rejects unsafe monogramImageUrl schemes and unknown monogramPreset
+    expect(
+      parseInvitationDocument({
+        ...baseDoc,
+        theme: {
+          ...baseDoc.theme,
+          tokenOverrides: { monogramImageUrl: 'javascript:alert(1)' },
+        },
+      }).ok,
+    ).toBe(false);
+    expect(
+      parseInvitationDocument({
+        ...baseDoc,
+        theme: {
+          ...baseDoc.theme,
+          tokenOverrides: { monogramImageUrl: 'http://insecure.example/monogram.png' },
+        },
+      }).ok,
+    ).toBe(false);
+    expect(
+      parseInvitationDocument({
+        ...baseDoc,
+        theme: {
+          ...baseDoc.theme,
+          tokenOverrides: { monogramImageUrl: 'data:image/png;base64,AAAA' },
+        },
+      }).ok,
+    ).toBe(false);
+    expect(
+      parseInvitationDocument({
+        ...baseDoc,
+        theme: {
+          ...baseDoc.theme,
+          tokenOverrides: { monogramPreset: 'unknown_preset' },
+        },
+      }).ok,
+    ).toBe(false);
+
+    // Reversed monogram order renders JS inside monogram_crest divider
+    const reversedCrestDoc: InvitationDocument = {
+      ...baseDoc,
+      theme: {
+        ...baseDoc.theme,
+        tokenOverrides: {
+          ornamentStyle: 'monogram_crest',
+          monogramOrder: 'partner_two_first',
+        },
+      },
+    };
+    const { unmount } = render(<InvitationRenderer document={reversedCrestDoc} />);
+    const heroSection = screen.getByTestId('invitation-section-hero');
+    expect(within(heroSection).getByTestId('ornament-monogram-text')).toHaveTextContent('JS');
+    unmount();
+
+    // Custom https monogram image renders inside monogram_crest divider
+    const customImageCrestDoc: InvitationDocument = {
+      ...baseDoc,
+      theme: {
+        ...baseDoc.theme,
+        tokenOverrides: {
+          ornamentStyle: 'monogram_crest',
+          monogramImageUrl:
+            'https://example.supabase.co/storage/v1/object/public/wedding-assets/monogram.png',
+        },
+      },
+    };
+    render(<InvitationRenderer document={customImageCrestDoc} />);
+    expect(screen.getByTestId('ornament-monogram-image')).toHaveAttribute(
+      'src',
+      'https://example.supabase.co/storage/v1/object/public/wedding-assets/monogram.png',
+    );
   });
 });

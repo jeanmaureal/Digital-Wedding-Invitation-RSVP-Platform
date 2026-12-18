@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { GUEST_SIDE_LABELS } from '@/features/guests/schemas/guestSchemas';
 import {
   generateSampleGuestCsv,
   parseGuestImportCsv,
@@ -97,5 +98,10 @@ describe('guestCsvParser — RFC-4180 Tokenization & Household Grouping (P6-AC08
     expect(allDuplicates.newHouseholds).toHaveLength(0);
     expect(allDuplicates.duplicateHouseholds).toHaveLength(2);
     expect(allDuplicates.duplicateGuestCount).toBe(5);
+  });
+
+  it("maps partner_one and partner_two guest side labels to Bride's Side and Groom's Side", () => {
+    expect(GUEST_SIDE_LABELS.partner_one).toBe("Bride's Side");
+    expect(GUEST_SIDE_LABELS.partner_two).toBe("Groom's Side");
   });
 });

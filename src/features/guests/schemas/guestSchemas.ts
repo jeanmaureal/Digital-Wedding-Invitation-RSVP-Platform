@@ -14,8 +14,8 @@ export type InvitationDeliveryStatus = Database['public']['Enums']['invitation_d
 export const GUEST_SIDE_OPTIONS = ['partner_one', 'partner_two', 'mutual', 'other'] as const;
 
 export const GUEST_SIDE_LABELS: Readonly<Record<GuestSide, string>> = {
-  partner_one: 'Partner 1 Side',
-  partner_two: 'Partner 2 Side',
+  partner_one: "Bride's Side",
+  partner_two: "Groom's Side",
   mutual: 'Mutual Friends & Family',
   other: 'Other / VIP',
 };

@@ -17,6 +17,7 @@ import {
   type InvitationDocument,
   type InvitationSection,
   type InvitationWeddingMetadata,
+  type MonogramOrder,
   ourStorySectionContentSchema,
   rsvpBannerSectionContentSchema,
   type SectionContentByType,
@@ -208,6 +209,9 @@ export interface RenderRegisteredSectionParams {
   readonly section: InvitationSection;
   readonly wedding: InvitationWeddingMetadata;
   readonly ornamentStyle: OrnamentStyleId;
+  readonly monogramOrder?: MonogramOrder | undefined;
+  readonly monogramImageUrl?: string | undefined;
+  readonly monogramIncludesNames?: boolean | undefined;
   readonly onPrimaryAction?: (() => void) | undefined;
   readonly onOpenFullStory?: (() => void) | undefined;
 }
@@ -216,6 +220,9 @@ export function renderRegisteredSection({
   section,
   wedding,
   ornamentStyle,
+  monogramOrder,
+  monogramImageUrl,
+  monogramIncludesNames,
   onPrimaryAction,
   onOpenFullStory,
 }: RenderRegisteredSectionParams): JSX.Element {
@@ -226,6 +233,9 @@ export function renderRegisteredSection({
           content={section.content}
           wedding={wedding}
           ornamentStyle={ornamentStyle}
+          monogramOrder={monogramOrder}
+          monogramImageUrl={monogramImageUrl}
+          monogramIncludesNames={monogramIncludesNames}
           onPrimaryAction={onPrimaryAction}
         />
       );

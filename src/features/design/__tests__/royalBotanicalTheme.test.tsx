@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { InvitationRenderer } from '@/features/design/components/InvitationRenderer';
 import { createStarterInvitationDocument } from '@/features/design/registry/sectionRegistry';
@@ -154,5 +154,73 @@ describe('Royal Botanical Envelope Theme (<InvitationRenderer />)', () => {
     render(<InvitationRenderer document={docWithBg} viewportMode="desktop" backdropMode="frame" />);
     expect(screen.getByTestId('royal-botanical-letter-view')).toHaveClass('bg-transparent');
     expect(screen.getByTestId('royal-botanical-letter-view')).not.toHaveClass('bg-[#F5F0E3]');
+  });
+
+  it('supports reversing monogram initial order and rendering bundled SJ monogram artwork across envelope and letter view', () => {
+    const baseDoc = buildRoyalBotanicalDoc();
+    const reversedOrderDoc = {
+      ...baseDoc,
+      theme: {
+        ...baseDoc.theme,
+        tokenOverrides: {
+          ...baseDoc.theme.tokenOverrides,
+          monogramOrder: 'partner_two_first' as const,
+        },
+      },
+    };
+
+    const { unmount } = render(
+      <InvitationRenderer document={reversedOrderDoc} viewportMode="desktop" backdropMode="page" />,
+    );
+    expect(screen.getByTestId('wax-seal-monogram')).toHaveTextContent('J&S');
+    expect(screen.getByTestId('wax-seal-initial-first')).toHaveTextContent('J');
+    expect(screen.getByTestId('wax-seal-initial-second')).toHaveTextContent('S');
+    unmount();
+
+    const presetDoc = {
+      ...baseDoc,
+      theme: {
+        ...baseDoc.theme,
+        tokenOverrides: {
+          ...baseDoc.theme.tokenOverrides,
+          monogramPreset: 'sj_botanical_mark' as const,
+        },
+      },
+    };
+
+    const { unmount: unmountEnvelope } = render(
+      <InvitationRenderer document={presetDoc} viewportMode="desktop" backdropMode="page" />,
+    );
+    expect(screen.getByTestId('wax-seal-monogram-image')).toBeInTheDocument();
+    unmountEnvelope();
+
+    const { unmount: unmountMark } = render(
+      <InvitationRenderer document={presetDoc} viewportMode="desktop" backdropMode="frame" />,
+    );
+    expect(screen.getByTestId('rb-hero-monogram-image')).toBeInTheDocument();
+    expect(screen.getByTestId('rb-footer-monogram-image')).toBeInTheDocument();
+    unmountMark();
+
+    const fullNamesDoc = {
+      ...baseDoc,
+      theme: {
+        ...baseDoc.theme,
+        tokenOverrides: {
+          ...baseDoc.theme.tokenOverrides,
+          monogramPreset: 'sj_botanical_full' as const,
+        },
+      },
+    };
+    render(<InvitationRenderer document={fullNamesDoc} viewportMode="desktop" backdropMode="frame" />);
+
+    const headline = screen.getByTestId('invitation-hero-headline');
+    expect(within(headline).getByTestId('rb-hero-monogram-image')).toBeInTheDocument();
+    expect(headline.querySelector('span.text-5xl')).toBeNull();
+    expect(headline).toHaveTextContent('Sherwin & Jelly');
+
+    const footer = screen.getByTestId('royal-botanical-footer');
+    expect(within(footer).getByTestId('rb-footer-monogram-image')).toBeInTheDocument();
+    expect(footer.querySelector('p.text-3xl')).toBeNull();
+    expect(footer).toHaveTextContent('Sherwin & Jelly');
   });
 });

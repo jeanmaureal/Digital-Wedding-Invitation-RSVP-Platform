@@ -14,14 +14,21 @@ import {
   type CustomFontAsset,
   hexColorSchema,
   httpsUrlSchema,
+  type MonogramOrder,
+  type MonogramPresetId,
   type ThemeTokenOverrides,
   type WeddingThemeConfig,
   type WeddingThemePresetId,
 } from '@/features/design/schemas/designSchemas';
 import {
+  formatMonogramInitials,
+  MONOGRAM_PRESET_LIST,
+} from '@/features/design/themes/monogramAssets';
+import {
   buildCustomFontFamilyName,
   DEFAULT_BACKGROUND_OVERLAY_OPACITY,
   DEFAULT_CARD_OPACITY,
+  DEFAULT_MONOGRAM_ORDER,
   getNormalizedCustomFonts,
   isVideoAssetUrl,
   LEGACY_CUSTOM_FONT_ID,
@@ -109,6 +116,8 @@ const COLOR_FIELD_CONFIGS: readonly ColorFieldConfig[] = [
 export interface ThemeControlsPanelProps {
   readonly theme: WeddingThemeConfig;
   readonly canEdit: boolean;
+  readonly partnerOneName?: string | undefined;
+  readonly partnerTwoName?: string | undefined;
   readonly workspaceId?: string | undefined;
   readonly weddingId?: string | undefined;
   readonly client?: TypedSupabaseClient | null | undefined;
@@ -163,6 +172,14 @@ function buildCleanTokenOverrides(raw: Partial<ThemeTokenOverrides>): ThemeToken
   if (raw.cornerStyle) cleaned.cornerStyle = raw.cornerStyle;
   if (raw.sectionSpacing) cleaned.sectionSpacing = raw.sectionSpacing;
   if (raw.ornamentStyle) cleaned.ornamentStyle = raw.ornamentStyle;
+  if (raw.monogramOrder && raw.monogramOrder !== DEFAULT_MONOGRAM_ORDER) {
+    cleaned.monogramOrder = raw.monogramOrder;
+  }
+  if (raw.monogramPreset) {
+    cleaned.monogramPreset = raw.monogramPreset;
+  } else if (raw.monogramImageUrl) {
+    cleaned.monogramImageUrl = raw.monogramImageUrl;
+  }
   return cleaned as ThemeTokenOverrides;
 }
 
@@ -176,6 +193,8 @@ function generateFontId(): string {
 export function ThemeControlsPanel({
   theme,
   canEdit,
+  partnerOneName = 'Partner 1',
+  partnerTwoName = 'Partner 2',
   workspaceId,
   weddingId,
   client,
@@ -200,23 +219,36 @@ export function ThemeControlsPanel({
   const [bgPreviewFailed, setBgPreviewFailed] = useState(false);
   const [isUploadingBg, setIsUploadingBg] = useState(false);
 
+  const [monogramUrlInput, setMonogramUrlInput] = useState<string>(
+    overrides.monogramImageUrl ?? '',
+  );
+  const [monogramUrlError, setMonogramUrlError] = useState<string | null>(null);
+  const [monogramPreviewFailed, setMonogramPreviewFailed] = useState(false);
+  const [isUploadingMonogram, setIsUploadingMonogram] = useState(false);
+
   const [isUploadingFont, setIsUploadingFont] = useState(false);
   const [fontUploadError, setFontUploadError] = useState<string | null>(null);
 
   const bgFileInputRef = useRef<HTMLInputElement | null>(null);
+  const monogramFileInputRef = useRef<HTMLInputElement | null>(null);
   const fontFileInputRef = useRef<HTMLInputElement | null>(null);
 
   const hasAnyOverrides =
     Object.keys(overrides).length > 0 ||
     Object.values(colorInputs).some((v) => v.trim().length > 0) ||
-    bgUrlInput.trim().length > 0;
+    bgUrlInput.trim().length > 0 ||
+    monogramUrlInput.trim().length > 0;
 
   const syncValidationBanner = (
     nextColorErrors: Partial<Record<ColorOverrideKey, string>>,
     nextBgError: string | null,
+    nextMonogramError: string | null = monogramUrlError,
   ) => {
     const firstError =
-      Object.values(nextColorErrors).find((msg) => Boolean(msg)) ?? nextBgError ?? null;
+      Object.values(nextColorErrors).find((msg) => Boolean(msg)) ??
+      nextBgError ??
+      nextMonogramError ??
+      null;
     onThemeValidationIssue(firstError);
   };
 
@@ -375,6 +407,112 @@ export function ThemeControlsPanel({
       {
         backgroundImageUrl: undefined,
         backgroundOverlayOpacity: undefined,
+      },
+      true,
+    );
+  };
+
+  const handleSelectMonogramPreset = (presetId: MonogramPresetId | null) => {
+    if (!canEdit) {
+      return;
+    }
+    setMonogramUrlInput('');
+    setMonogramUrlError(null);
+    setMonogramPreviewFailed(false);
+    syncValidationBanner(colorErrors, bgUrlError, null);
+    applyOverridePatch(
+      {
+        monogramPreset: presetId ?? undefined,
+        monogramImageUrl: undefined,
+      },
+      true,
+    );
+  };
+
+  const handleMonogramUrlTextChange = (rawValue: string) => {
+    setMonogramUrlInput(rawValue);
+    if (!canEdit) {
+      return;
+    }
+    const trimmed = rawValue.trim();
+    if (trimmed.length === 0) {
+      setMonogramUrlError(null);
+      setMonogramPreviewFailed(false);
+      syncValidationBanner(colorErrors, bgUrlError, null);
+      applyOverridePatch({ monogramImageUrl: undefined });
+      return;
+    }
+
+    const parsed = httpsUrlSchema.safeParse(trimmed);
+    if (!parsed.success) {
+      const msg = parsed.error.issues[0]?.message ?? 'Enter a valid https:// monogram image URL.';
+      setMonogramUrlError(msg);
+      syncValidationBanner(colorErrors, bgUrlError, msg);
+      return;
+    }
+
+    setMonogramUrlError(null);
+    setMonogramPreviewFailed(false);
+    syncValidationBanner(colorErrors, bgUrlError, null);
+    applyOverridePatch({
+      monogramImageUrl: parsed.data,
+      monogramPreset: undefined,
+    });
+  };
+
+  const handleMonogramFileUpload = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file || !canEdit) {
+      return;
+    }
+    if (!workspaceId || !weddingId) {
+      setMonogramUrlError('Workspace context is unavailable for file uploads.');
+      return;
+    }
+
+    setIsUploadingMonogram(true);
+    setMonogramUrlError(null);
+    try {
+      const uploaded = await uploadWeddingDesignAsset(
+        {
+          workspaceId,
+          weddingId,
+          category: 'monograms',
+          file,
+        },
+        client,
+      );
+      setMonogramUrlInput(uploaded.publicUrl);
+      setMonogramPreviewFailed(false);
+      syncValidationBanner(colorErrors, bgUrlError, null);
+      applyOverridePatch(
+        {
+          monogramImageUrl: uploaded.publicUrl,
+          monogramPreset: undefined,
+        },
+        true,
+      );
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error ? err.message : 'Unable to upload monogram image.';
+      setMonogramUrlError(message);
+    } finally {
+      setIsUploadingMonogram(false);
+    }
+  };
+
+  const handleRemoveMonogramImage = () => {
+    if (!canEdit) {
+      return;
+    }
+    setMonogramUrlInput('');
+    setMonogramUrlError(null);
+    setMonogramPreviewFailed(false);
+    syncValidationBanner(colorErrors, bgUrlError, null);
+    applyOverridePatch(
+      {
+        monogramImageUrl: undefined,
       },
       true,
     );
@@ -580,6 +718,10 @@ export function ThemeControlsPanel({
     setColorErrors({});
     setBgUrlInput('');
     setBgUrlError(null);
+    setBgPreviewFailed(false);
+    setMonogramUrlInput('');
+    setMonogramUrlError(null);
+    setMonogramPreviewFailed(false);
     setFontUploadError(null);
     onThemeValidationIssue(null);
     onUpdateTheme(
@@ -1339,6 +1481,205 @@ export function ThemeControlsPanel({
               <option value="none">None</option>
             </NativeSelect>
           </div>
+        </div>
+      </div>
+
+      {/* 6. Monogram & Crest */}
+      <div className="space-y-4 border-t pt-5">
+        <div>
+          <h3 className="text-sm font-semibold">6. Monogram &amp; Crest</h3>
+          <p className="text-muted-foreground text-xs">
+            Configure initial ordering for text monograms or choose a custom crest artwork for the
+            envelope seal and invitation header.
+          </p>
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="theme-monogram-order-select">Monogram initial order</Label>
+          <NativeSelect
+            id="theme-monogram-order-select"
+            disabled={!canEdit}
+            value={overrides.monogramOrder ?? DEFAULT_MONOGRAM_ORDER}
+            data-testid="theme-monogram-order-select"
+            onChange={(e) =>
+              applyOverridePatch(
+                {
+                  monogramOrder: e.target.value as MonogramOrder,
+                },
+                true,
+              )
+            }
+          >
+            <option value="partner_one_first">
+              Partner 1 &amp; Partner 2 (
+              {formatMonogramInitials(partnerOneName, partnerTwoName, 'partner_one_first', '&')})
+            </option>
+            <option value="partner_two_first">
+              Partner 2 &amp; Partner 1 (
+              {formatMonogramInitials(partnerOneName, partnerTwoName, 'partner_two_first', '&')})
+            </option>
+          </NativeSelect>
+          <p className="text-muted-foreground text-[11px]">
+            Controls text-based monogram initials (such as the envelope wax seal and monogram crest
+            divider).
+          </p>
+        </div>
+
+        <div className="space-y-2">
+          <div>
+            <Label className="text-xs font-semibold">Monogram artwork</Label>
+            <p className="text-muted-foreground text-[11px]">
+              Presets with names replace the couple name headline in the hero and footer.
+            </p>
+          </div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <button
+              type="button"
+              disabled={!canEdit}
+              data-testid="theme-monogram-preset-none"
+              onClick={() => handleSelectMonogramPreset(null)}
+              className={`flex flex-col items-center justify-between gap-2 rounded-lg border p-2.5 text-center transition-colors ${
+                !overrides.monogramPreset && !overrides.monogramImageUrl
+                  ? 'border-primary bg-primary/5 ring-primary/20 ring-2'
+                  : 'border-border hover:bg-muted/40'
+              }`}
+            >
+              <div className="bg-muted/40 flex h-16 w-full items-center justify-center rounded-md border">
+                <span className="border-foreground/40 inline-flex size-9 items-center justify-center rounded-full border text-xs font-semibold tracking-widest">
+                  {formatMonogramInitials(
+                    partnerOneName,
+                    partnerTwoName,
+                    overrides.monogramOrder ?? DEFAULT_MONOGRAM_ORDER,
+                    '&',
+                  )}
+                </span>
+              </div>
+              <span className="text-[11px] font-medium leading-tight">Text initials</span>
+            </button>
+
+            {MONOGRAM_PRESET_LIST.map((preset) => {
+              const isSelected = overrides.monogramPreset === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  disabled={!canEdit}
+                  data-testid={`theme-monogram-preset-${preset.id}`}
+                  onClick={() => handleSelectMonogramPreset(preset.id)}
+                  className={`flex flex-col items-center justify-between gap-2 rounded-lg border p-2.5 text-center transition-colors ${
+                    isSelected
+                      ? 'border-primary bg-primary/5 ring-primary/20 ring-2'
+                      : 'border-border hover:bg-muted/40'
+                  }`}
+                >
+                  <div
+                    className="flex h-16 w-full items-center justify-center rounded-md border p-1.5"
+                    style={{ backgroundColor: preset.previewBg }}
+                  >
+                    <img
+                      src={preset.src}
+                      alt={preset.label}
+                      className="max-h-14 w-auto object-contain"
+                    />
+                  </div>
+                  <span className="text-[11px] font-medium leading-tight">{preset.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="bg-muted/20 space-y-3 rounded-lg border p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <ImageIcon className="text-muted-foreground size-4" aria-hidden="true" />
+              <span className="text-xs font-semibold">Custom Monogram Artwork</span>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <input
+                ref={monogramFileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+                disabled={!canEdit || isUploadingMonogram}
+                data-testid="theme-monogram-file-input"
+                onChange={(e) => void handleMonogramFileUpload(e)}
+                className="sr-only"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={!canEdit || isUploadingMonogram}
+                data-testid="theme-upload-monogram-button"
+                onClick={() => monogramFileInputRef.current?.click()}
+              >
+                {isUploadingMonogram ? (
+                  <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Upload className="size-3.5" aria-hidden="true" />
+                )}
+                {overrides.monogramImageUrl ? 'Change monogram' : 'Upload monogram'}
+              </Button>
+              {overrides.monogramImageUrl ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={!canEdit}
+                  className="text-destructive h-8 px-2"
+                  aria-label="Remove custom monogram"
+                  data-testid="theme-remove-monogram-button"
+                  onClick={handleRemoveMonogramImage}
+                >
+                  <Trash2 className="size-3.5" aria-hidden="true" />
+                </Button>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="space-y-1">
+            <Label htmlFor="theme-monogram-image-url-input" className="text-xs">
+              Or paste a direct hosted image URL (https://*.supabase.co/…)
+            </Label>
+            <Input
+              id="theme-monogram-image-url-input"
+              type="url"
+              placeholder="https://…supabase.co/storage/v1/object/public/wedding-assets/…"
+              disabled={!canEdit}
+              value={monogramUrlInput}
+              data-testid="theme-monogram-image-url-input"
+              aria-invalid={Boolean(monogramUrlError)}
+              onChange={(e) => handleMonogramUrlTextChange(e.target.value)}
+              className="h-8 text-xs"
+            />
+            <FormFieldError id="theme-monogram-image-url-error" message={monogramUrlError ?? undefined} />
+          </div>
+
+          {overrides.monogramImageUrl ? (
+            <div className="space-y-2 pt-1">
+              <div className="bg-background flex h-24 w-full items-center justify-center overflow-hidden rounded-md border p-2">
+                <img
+                  src={overrides.monogramImageUrl}
+                  alt="Custom monogram preview"
+                  onLoad={() => setMonogramPreviewFailed(false)}
+                  onError={() => setMonogramPreviewFailed(true)}
+                  className="max-h-20 w-auto object-contain"
+                />
+              </div>
+
+              {monogramPreviewFailed ? (
+                <p
+                  role="alert"
+                  className="border-destructive/40 bg-destructive/10 text-destructive rounded-md border px-2.5 py-2 text-xs"
+                >
+                  This monogram URL could not be loaded. External hosts are blocked by browser
+                  Content-Security-Policy. Download the file and use{' '}
+                  <strong>Upload monogram</strong> instead.
+                </p>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       </div>
     </div>

@@ -200,10 +200,12 @@ describe('computeWeddingRsvpAnalytics & CSV Builders (P8-AC07, P8-AC09, P8-AC10)
 
     // Side breakdown
     const partnerOne = analytics.sideBreakdowns.find((s) => s.side === 'partner_one')!;
+    expect(partnerOne.label).toBe("Bride's Side");
     expect(partnerOne.attendingNamedCount).toBe(2);
     expect(partnerOne.namedGuestsCount).toBe(2);
 
     const partnerTwo = analytics.sideBreakdowns.find((s) => s.side === 'partner_two')!;
+    expect(partnerTwo.label).toBe("Groom's Side");
     expect(partnerTwo.declinedNamedCount).toBe(1);
 
     // Dietary summary includes only attending guests with non-empty notes

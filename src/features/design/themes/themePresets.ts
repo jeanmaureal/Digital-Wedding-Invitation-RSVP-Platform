@@ -6,6 +6,8 @@ import type {
   CustomFontAsset,
   ElementMotionStyle,
   InvitationAnimationStyle,
+  MonogramOrder,
+  MonogramPresetId,
   SectionStyleOverrides,
   ThemeTokenOverrides,
   WeddingThemeConfig,
@@ -34,6 +36,7 @@ export const DEFAULT_ANIMATION_STYLE: InvitationAnimationStyle = 'editorial_rise
 export const DEFAULT_BACKGROUND_EFFECT: BackgroundEffectId = 'none';
 export const DEFAULT_CARD_BORDER_STYLE: CardBorderStyleId = 'classic';
 export const DEFAULT_CARD_TEXTURE: CardTextureId = 'none';
+export const DEFAULT_MONOGRAM_ORDER: MonogramOrder = 'partner_one_first';
 export const LEGACY_CUSTOM_FONT_ID = 'legacy-custom-font' as const;
 
 export function resolveDefaultElementMotions(animationStyle: InvitationAnimationStyle): {
@@ -289,6 +292,9 @@ export interface ResolvedInvitationTheme {
   readonly cornerStyle: CornerStyleId;
   readonly sectionSpacing: SectionSpacingId;
   readonly ornamentStyle: OrnamentStyleId;
+  readonly monogramOrder: MonogramOrder;
+  readonly monogramPreset: MonogramPresetId | null;
+  readonly monogramImageUrl: string | null;
   readonly cssVariables: CSSProperties;
 }
 
@@ -510,6 +516,9 @@ export function resolveInvitationTheme(config: WeddingThemeConfig): ResolvedInvi
   const cornerStyle = overrides.cornerStyle ?? preset.defaultCornerStyle;
   const sectionSpacing = overrides.sectionSpacing ?? preset.defaultSectionSpacing;
   const ornamentStyle = overrides.ornamentStyle ?? preset.defaultOrnamentStyle;
+  const monogramOrder: MonogramOrder = overrides.monogramOrder ?? DEFAULT_MONOGRAM_ORDER;
+  const monogramPreset: MonogramPresetId | null = overrides.monogramPreset ?? null;
+  const monogramImageUrl: string | null = overrides.monogramImageUrl ?? null;
 
   const radiusCss =
     cornerStyle === 'sharp' ? '0.25rem' : cornerStyle === 'arch' ? '1.5rem' : '0.875rem';
@@ -555,6 +564,9 @@ export function resolveInvitationTheme(config: WeddingThemeConfig): ResolvedInvi
     cornerStyle,
     sectionSpacing,
     ornamentStyle,
+    monogramOrder,
+    monogramPreset,
+    monogramImageUrl,
     cssVariables,
   };
 }

@@ -4,11 +4,13 @@ import type { OrnamentStyleId } from '@/features/design/themes/themePresets';
 export interface OrnamentDividerProps {
   readonly styleId: OrnamentStyleId;
   readonly monogramText?: string | undefined;
+  readonly monogramImageUrl?: string | undefined;
 }
 
 export function OrnamentDivider({
   styleId,
   monogramText,
+  monogramImageUrl,
 }: OrnamentDividerProps): JSX.Element | null {
   if (styleId === 'none') {
     return null;
@@ -17,17 +19,27 @@ export function OrnamentDivider({
   if (styleId === 'monogram_crest') {
     return (
       <div
-        aria-hidden="true"
+        aria-hidden={monogramImageUrl ? undefined : true}
         className="my-4 flex items-center justify-center gap-3"
         style={{ color: 'var(--inv-accent)' }}
       >
         <span className="h-px w-10 opacity-60" style={{ backgroundColor: 'var(--inv-accent)' }} />
-        <span
-          className="inline-flex size-8 items-center justify-center rounded-full border text-xs font-semibold tracking-widest uppercase"
-          style={{ borderColor: 'var(--inv-accent)' }}
-        >
-          {monogramText ?? '✦'}
-        </span>
+        {monogramImageUrl ? (
+          <img
+            data-testid="ornament-monogram-image"
+            src={monogramImageUrl}
+            alt={monogramText ? `${monogramText} monogram` : 'Wedding monogram'}
+            className="h-16 w-auto max-w-[140px] object-contain sm:h-20"
+          />
+        ) : (
+          <span
+            data-testid="ornament-monogram-text"
+            className="inline-flex size-8 items-center justify-center rounded-full border text-xs font-semibold tracking-widest uppercase"
+            style={{ borderColor: 'var(--inv-accent)' }}
+          >
+            {monogramText ?? '✦'}
+          </span>
+        )}
         <span className="h-px w-10 opacity-60" style={{ backgroundColor: 'var(--inv-accent)' }} />
       </div>
     );

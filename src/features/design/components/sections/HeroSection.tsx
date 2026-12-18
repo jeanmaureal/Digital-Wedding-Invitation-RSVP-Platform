@@ -4,14 +4,19 @@ import { RichMarkdownText } from '@/features/design/components/sections/RichMark
 import type {
   HeroSectionContent,
   InvitationWeddingMetadata,
+  MonogramOrder,
 } from '@/features/design/schemas/designSchemas';
 import { formatInvitationEventDate } from '@/features/design/themes/dateFormatting';
+import { formatMonogramInitials } from '@/features/design/themes/monogramAssets';
 import type { OrnamentStyleId } from '@/features/design/themes/themePresets';
 
 export interface HeroSectionProps {
   readonly content: HeroSectionContent;
   readonly wedding: InvitationWeddingMetadata;
   readonly ornamentStyle: OrnamentStyleId;
+  readonly monogramOrder?: MonogramOrder | undefined;
+  readonly monogramImageUrl?: string | undefined;
+  readonly monogramIncludesNames?: boolean | undefined;
   readonly onPrimaryAction?: (() => void) | undefined;
 }
 
@@ -19,10 +24,17 @@ export function HeroSection({
   content,
   wedding,
   ornamentStyle,
+  monogramOrder = 'partner_one_first',
+  monogramImageUrl,
+  monogramIncludesNames = false,
   onPrimaryAction,
 }: HeroSectionProps): JSX.Element {
-  const monogram =
-    `${wedding.partnerOneName.charAt(0)}${wedding.partnerTwoName.charAt(0)}`.toUpperCase();
+  const monogram = formatMonogramInitials(
+    wedding.partnerOneName,
+    wedding.partnerTwoName,
+    monogramOrder,
+    '',
+  );
   const effectiveDate =
     content.displayDateLabel.length > 0
       ? content.displayDateLabel
@@ -53,7 +65,26 @@ export function HeroSection({
           </p>
         ) : null}
 
-        {!isSplit ? <OrnamentDivider styleId={ornamentStyle} monogramText={monogram} /> : null}
+        {!isSplit && monogramImageUrl && !monogramIncludesNames && ornamentStyle !== 'monogram_crest' ? (
+          <img
+            data-testid="hero-monogram-image"
+            src={monogramImageUrl}
+            alt={`${monogram || 'Wedding'} monogram`}
+            className="mx-auto h-20 w-auto max-w-[160px] object-contain sm:h-24"
+          />
+        ) : null}
+
+        {!isSplit ? (
+          <OrnamentDivider
+            styleId={ornamentStyle}
+            monogramText={monogram}
+            monogramImageUrl={
+              ornamentStyle === 'monogram_crest' && !monogramIncludesNames
+                ? monogramImageUrl
+                : undefined
+            }
+          />
+        ) : null}
 
         <h1
           data-testid="invitation-hero-headline"
@@ -63,7 +94,19 @@ export function HeroSection({
             color: 'var(--inv-ink)',
           }}
         >
-          <RichMarkdownText text={content.coupleHeadline} />
+          {monogramImageUrl && monogramIncludesNames && !isSplit ? (
+            <>
+              <img
+                data-testid="hero-monogram-image"
+                src={monogramImageUrl}
+                alt={content.coupleHeadline}
+                className="mx-auto h-48 w-auto max-w-[240px] object-contain sm:h-64 sm:max-w-[300px]"
+              />
+              <span className="sr-only">{content.coupleHeadline}</span>
+            </>
+          ) : (
+            <RichMarkdownText text={content.coupleHeadline} />
+          )}
         </h1>
 
         {content.celebrationSubtitle ? (

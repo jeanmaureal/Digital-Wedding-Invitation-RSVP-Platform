@@ -7,8 +7,12 @@ import {
   RoyalBotanicalFallingPetals,
   WaxSealMonogram,
 } from '@/features/design/components/royal-botanical/RoyalBotanicalArt';
-import type { InvitationWeddingMetadata } from '@/features/design/schemas/designSchemas';
+import type {
+  InvitationWeddingMetadata,
+  MonogramOrder,
+} from '@/features/design/schemas/designSchemas';
 import { formatInvitationEventDate } from '@/features/design/themes/dateFormatting';
+import { formatMonogramInitials } from '@/features/design/themes/monogramAssets';
 
 export interface RoyalBotanicalHouseholdContext {
   readonly displayName: string;
@@ -17,6 +21,8 @@ export interface RoyalBotanicalHouseholdContext {
 
 export interface RoyalBotanicalEnvelopeProps {
   readonly wedding: InvitationWeddingMetadata;
+  readonly monogramOrder?: MonogramOrder | undefined;
+  readonly monogramImageUrl?: string | undefined;
   readonly eyebrow?: string | undefined;
   readonly displayDateLabel?: string | undefined;
   readonly household?: RoyalBotanicalHouseholdContext | undefined;
@@ -29,6 +35,8 @@ type EnvelopePhase = 'closed' | 'opening' | 'sliding' | 'zooming';
 
 export function RoyalBotanicalEnvelope({
   wedding,
+  monogramOrder = 'partner_one_first',
+  monogramImageUrl,
   eyebrow,
   displayDateLabel,
   household,
@@ -50,7 +58,7 @@ export function RoyalBotanicalEnvelope({
 
   const partnerOne = wedding.partnerOneName.trim() || 'Partner One';
   const partnerTwo = wedding.partnerTwoName.trim() || 'Partner Two';
-  const monogram = `${partnerOne.charAt(0).toUpperCase()}&${partnerTwo.charAt(0).toUpperCase()}`;
+  const monogram = formatMonogramInitials(partnerOne, partnerTwo, monogramOrder, '&');
 
   const rawDate =
     displayDateLabel && displayDateLabel.trim().length > 0
@@ -322,7 +330,7 @@ export function RoyalBotanicalEnvelope({
                 : 'scale-100 opacity-100 group-hover:scale-105'
             }`}
           >
-            <WaxSealMonogram monogram={monogram} />
+            <WaxSealMonogram monogram={monogram} imageUrl={monogramImageUrl} />
           </div>
         </div>
       </button>

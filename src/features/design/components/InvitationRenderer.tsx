@@ -16,6 +16,7 @@ import {
   parseInvitationDocument,
 } from '@/features/design/schemas/designSchemas';
 import { formatInvitationEventDate } from '@/features/design/themes/dateFormatting';
+import { resolveMonogramArtwork } from '@/features/design/themes/monogramAssets';
 import {
   buildCustomFontFamilyName,
   isVideoAssetUrl,
@@ -245,6 +246,10 @@ export function InvitationRenderer({
   const isVideoBackdrop = isVideoAssetUrl(resolvedTheme.backgroundImageUrl);
   const isPageBackdrop = backdropMode === 'page';
   const isGlassCard = resolvedTheme.cardOpacity < 100;
+  const monogramArtwork = resolveMonogramArtwork(
+    resolvedTheme.monogramPreset,
+    resolvedTheme.monogramImageUrl,
+  );
 
   const defaultMotions = resolveDefaultElementMotions(resolvedTheme.animationStyle);
 
@@ -364,6 +369,8 @@ export function InvitationRenderer({
       {isRoyalBotanical && !envelopeOpen ? (
         <RoyalBotanicalEnvelope
           wedding={doc.wedding}
+          monogramOrder={resolvedTheme.monogramOrder}
+          monogramImageUrl={monogramArtwork?.sealImageUrl}
           eyebrow={heroSection?.sectionType === 'hero' ? heroSection.content.eyebrow : undefined}
           displayDateLabel={
             heroSection?.sectionType === 'hero' ? heroSection.content.displayDateLabel : undefined
@@ -464,6 +471,9 @@ export function InvitationRenderer({
                   section,
                   wedding: doc.wedding,
                   ornamentStyle: resolvedTheme.ornamentStyle,
+                  monogramOrder: resolvedTheme.monogramOrder,
+                  monogramImageUrl: monogramArtwork?.imageUrl,
+                  monogramIncludesNames: monogramArtwork?.includesNames,
                   onPrimaryAction: onPrimaryRsvpAction,
                   onOpenFullStory: handleOpenFullStory,
                 })}

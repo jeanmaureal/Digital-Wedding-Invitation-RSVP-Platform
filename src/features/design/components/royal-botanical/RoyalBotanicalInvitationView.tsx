@@ -28,6 +28,7 @@ import {
   formatInvitationDeadline,
   formatInvitationEventDate,
 } from '@/features/design/themes/dateFormatting';
+import { resolveMonogramArtwork } from '@/features/design/themes/monogramAssets';
 import {
   type ResolvedInvitationTheme,
   resolveSectionStyleOverrides,
@@ -147,12 +148,16 @@ function splitCoupleHeadline(
 function RoyalHeroCard({
   content,
   wedding,
+  monogramImageUrl,
+  monogramIncludesNames = false,
   household,
   onPrimaryAction,
   style,
 }: {
   readonly content: HeroSectionContent;
   readonly wedding: InvitationWeddingMetadata;
+  readonly monogramImageUrl?: string | undefined;
+  readonly monogramIncludesNames?: boolean | undefined;
   readonly household?: RoyalBotanicalHouseholdContext | undefined;
   readonly onPrimaryAction?: (() => void) | undefined;
   readonly style: CSSProperties;
@@ -208,7 +213,18 @@ function RoyalHeroCard({
         />
 
         <div className="relative z-10 mx-auto max-w-xl space-y-6">
-          <PearlTrio withLines />
+          {monogramImageUrl && !monogramIncludesNames ? (
+            <div className="flex justify-center">
+              <img
+                data-testid="rb-hero-monogram-image"
+                src={monogramImageUrl}
+                alt={`${wedding.partnerOneName} & ${wedding.partnerTwoName} monogram`}
+                className="h-24 w-auto max-w-[180px] object-contain sm:h-32 sm:max-w-[220px]"
+              />
+            </div>
+          ) : (
+            <PearlTrio withLines />
+          )}
 
           <p className="mx-auto max-w-md text-[10px] font-semibold tracking-[0.26em] uppercase text-[#66705A] sm:text-[11px]">
             <RichMarkdownText
@@ -219,13 +235,26 @@ function RoyalHeroCard({
             />
           </p>
 
-          {/* Stacked Couple Display Names */}
+          {/* Stacked Couple Display Names (or full monogram centerpiece with names) */}
           <h1
             data-testid="invitation-hero-headline"
             className="space-y-1 font-normal tracking-tight text-[#2F3A26]"
             style={{ fontFamily: 'var(--inv-font-heading)' }}
           >
-            {coupleParts ? (
+            {monogramImageUrl && monogramIncludesNames ? (
+              <>
+                <img
+                  data-testid="rb-hero-monogram-image"
+                  src={monogramImageUrl}
+                  alt={
+                    content.coupleHeadline ||
+                    `${wedding.partnerOneName} & ${wedding.partnerTwoName}`
+                  }
+                  className="mx-auto h-56 w-auto max-w-[260px] object-contain sm:h-72 sm:max-w-[340px]"
+                />
+                <span className="sr-only">{content.coupleHeadline}</span>
+              </>
+            ) : coupleParts ? (
               <>
                 <span className="block text-5xl leading-[1.08] sm:text-6xl">
                   {coupleParts.first}
@@ -973,6 +1002,10 @@ export function RoyalBotanicalInvitationView({
   onOpenFullStory,
 }: RoyalBotanicalInvitationViewProps): JSX.Element {
   const { wedding } = doc;
+  const monogramArtwork = resolveMonogramArtwork(
+    resolvedTheme.monogramPreset,
+    resolvedTheme.monogramImageUrl,
+  );
   const partnerOne = wedding.partnerOneName.trim() || 'Partner One';
   const partnerTwo = wedding.partnerTwoName.trim() || 'Partner Two';
   const formattedFooterDate = formatInvitationEventDate(wedding.eventDate).toUpperCase();
@@ -1051,6 +1084,8 @@ export function RoyalBotanicalInvitationView({
             key={current.id}
             content={current.content}
             wedding={wedding}
+            monogramImageUrl={monogramArtwork?.imageUrl}
+            monogramIncludesNames={monogramArtwork?.includesNames}
             household={household}
             onPrimaryAction={onPrimaryRsvpAction}
             style={sectionStyle}
@@ -1222,16 +1257,44 @@ export function RoyalBotanicalInvitationView({
         data-testid="royal-botanical-footer"
         className="border-t border-[#E6DDC4] bg-[#F8F4E8] px-6 py-12 text-center"
       >
-        <PearlTrio className="mb-3" />
-        <p
-          className="text-3xl italic text-[#2F3A26] sm:text-4xl"
-          style={{
-            fontFamily:
-              "'Snell Roundhand', 'Brush Script MT', 'Segoe Script', Garamond, Georgia, serif",
-          }}
-        >
-          {partnerOne} <span className="text-[#C2A65A]">&amp;</span> {partnerTwo}
-        </p>
+        {monogramArtwork?.imageUrl && monogramArtwork.includesNames ? (
+          <>
+            <PearlTrio className="mb-4" />
+            <div className="flex justify-center">
+              <img
+                data-testid="rb-footer-monogram-image"
+                src={monogramArtwork.imageUrl}
+                alt={`${partnerOne} & ${partnerTwo}`}
+                className="h-28 w-auto max-w-[180px] object-contain sm:h-36 sm:max-w-[220px]"
+              />
+              <span className="sr-only">
+                {partnerOne} &amp; {partnerTwo}
+              </span>
+            </div>
+          </>
+        ) : (
+          <>
+            {monogramArtwork?.imageUrl ? (
+              <img
+                data-testid="rb-footer-monogram-image"
+                src={monogramArtwork.imageUrl}
+                alt={`${partnerOne} & ${partnerTwo} monogram`}
+                className="mx-auto mb-3 h-16 w-auto max-w-[140px] object-contain sm:h-20 sm:max-w-[160px]"
+              />
+            ) : (
+              <PearlTrio className="mb-3" />
+            )}
+            <p
+              className="text-3xl italic text-[#2F3A26] sm:text-4xl"
+              style={{
+                fontFamily:
+                  "'Snell Roundhand', 'Brush Script MT', 'Segoe Script', Garamond, Georgia, serif",
+              }}
+            >
+              {partnerOne} <span className="text-[#C2A65A]">&amp;</span> {partnerTwo}
+            </p>
+          </>
+        )}
         <p className="mt-2.5 text-[10px] font-semibold tracking-[0.26em] uppercase text-[#B5974B] sm:text-[11px]">
           {[formattedFooterDate, footerVenue].filter(Boolean).join(' • ')}
         </p>

@@ -360,9 +360,11 @@ export function EnvelopePearlCharm({ className = '' }: { readonly className?: st
  */
 export function WaxSealMonogram({
   monogram,
+  imageUrl,
   className = '',
 }: {
   readonly monogram: string;
+  readonly imageUrl?: string | undefined;
   readonly className?: string;
 }): JSX.Element {
   const ampParts = /^([^&]+)&([^&]+)$/.exec(monogram.trim());
@@ -395,7 +397,15 @@ export function WaxSealMonogram({
               textShadow: '0 1px 0 rgba(255, 248, 214, 0.5)',
             }}
           >
-            {ampParts ? (
+            {imageUrl ? (
+              <img
+                data-testid="wax-seal-monogram-image"
+                src={imageUrl}
+                alt={monogram ? `${monogram} monogram` : 'Wedding monogram'}
+                className="size-10 object-contain sm:size-11"
+                style={{ filter: 'drop-shadow(0 1px 1px rgba(42, 32, 8, 0.3))' }}
+              />
+            ) : ampParts ? (
               <>
                 <span
                   data-testid="wax-seal-initial-first"

@@ -266,6 +266,19 @@ export const sectionStyleOverridesSchema = z.strictObject({
 });
 export type SectionStyleOverrides = z.output<typeof sectionStyleOverridesSchema>;
 
+export const MONOGRAM_ORDER_VALUES = ['partner_one_first', 'partner_two_first'] as const;
+export const monogramOrderSchema = z.enum(MONOGRAM_ORDER_VALUES);
+export type MonogramOrder = z.output<typeof monogramOrderSchema>;
+
+export const MONOGRAM_PRESET_VALUES = [
+  'sj_botanical_mark',
+  'sj_botanical_full',
+  'sj_botanical_dark',
+  'sj_white_full',
+] as const;
+export const monogramPresetSchema = z.enum(MONOGRAM_PRESET_VALUES);
+export type MonogramPresetId = z.output<typeof monogramPresetSchema>;
+
 export const themeTokenOverridesSchema = z.strictObject({
   primaryAccentHex: hexColorSchema.optional(),
   canvasBgHex: hexColorSchema.optional(),
@@ -307,6 +320,9 @@ export const themeTokenOverridesSchema = z.strictObject({
   ornamentStyle: z
     .enum(['minimal_line', 'botanical_flourish', 'monogram_crest', 'pearl_trio', 'none'])
     .optional(),
+  monogramOrder: monogramOrderSchema.optional(),
+  monogramPreset: monogramPresetSchema.optional(),
+  monogramImageUrl: httpsUrlSchema.optional(),
 });
 
 export type ThemeTokenOverrides = z.output<typeof themeTokenOverridesSchema>;

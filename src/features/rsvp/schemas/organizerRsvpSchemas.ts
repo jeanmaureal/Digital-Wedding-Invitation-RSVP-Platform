@@ -21,8 +21,8 @@ export const RSVP_QUESTION_TYPE_LABELS: Readonly<Record<RsvpQuestionType, string
 };
 
 export const RSVP_GUEST_SIDE_LABELS: Readonly<Record<RsvpGuestSide, string>> = {
-  partner_one: 'Partner 1 Side',
-  partner_two: 'Partner 2 Side',
+  partner_one: "Bride's Side",
+  partner_two: "Groom's Side",
   mutual: 'Mutual Friends & Family',
   other: 'Other / VIP',
 };
