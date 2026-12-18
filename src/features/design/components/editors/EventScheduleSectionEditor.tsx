@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import type { JSX } from 'react';
 import { useFieldArray, useForm } from 'react-hook-form';
 import type { z } from 'zod';
@@ -52,7 +52,7 @@ export function EventScheduleSectionEditor({
     },
   });
 
-  const { fields, append, remove } = useFieldArray({
+  const { fields, append, remove, move } = useFieldArray({
     control,
     name: 'items',
   });
@@ -146,23 +146,57 @@ export function EventScheduleSectionEditor({
                 <span className="text-xs font-semibold tracking-wide uppercase">
                   Event {index + 1}
                 </span>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={!canEdit || fields.length <= 1}
-                  className="text-destructive h-7 px-2 text-xs"
-                  aria-label={`Remove event ${index + 1}`}
-                  data-testid={`schedule-remove-item-${index}`}
-                  onClick={() => {
-                    remove(index);
-                    void trigger('items');
-                    emitCurrentDraft();
-                  }}
-                >
-                  <Trash2 className="size-3.5" aria-hidden="true" />
-                  Remove
-                </Button>
+                <div className="flex items-center gap-1">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={!canEdit || index === 0}
+                    className="h-7 w-7 p-0"
+                    aria-label={`Move event ${index + 1} up`}
+                    data-testid={`schedule-move-item-up-${index}`}
+                    onClick={() => {
+                      move(index, index - 1);
+                      void trigger('items');
+                      emitCurrentDraft();
+                    }}
+                  >
+                    <ArrowUp className="size-3.5" aria-hidden="true" />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={!canEdit || index === fields.length - 1}
+                    className="h-7 w-7 p-0"
+                    aria-label={`Move event ${index + 1} down`}
+                    data-testid={`schedule-move-item-down-${index}`}
+                    onClick={() => {
+                      move(index, index + 1);
+                      void trigger('items');
+                      emitCurrentDraft();
+                    }}
+                  >
+                    <ArrowDown className="size-3.5" aria-hidden="true" />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={!canEdit || fields.length <= 1}
+                    className="text-destructive h-7 px-2 text-xs"
+                    aria-label={`Remove event ${index + 1}`}
+                    data-testid={`schedule-remove-item-${index}`}
+                    onClick={() => {
+                      remove(index);
+                      void trigger('items');
+                      emitCurrentDraft();
+                    }}
+                  >
+                    <Trash2 className="size-3.5" aria-hidden="true" />
+                    Remove
+                  </Button>
+                </div>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">

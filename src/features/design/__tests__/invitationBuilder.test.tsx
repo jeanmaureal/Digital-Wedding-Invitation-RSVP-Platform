@@ -727,4 +727,51 @@ describe('WeddingInvitationBuilder — Live Preview, Editors, Tokens, Reordering
       expect(latestHeroUpdate).toBeDefined();
     });
   });
+
+  it('reorders event schedule items up and down and updates live preview and autosaved payload', async () => {
+    const user = userEvent.setup();
+    const { mockApi } = renderBuilder({ debounceMs: 40 });
+
+    await user.click(screen.getByTestId('select-section-event_schedule'));
+
+    expect(screen.getByTestId('schedule-move-item-up-0')).toBeDisabled();
+    expect(screen.getByTestId('schedule-move-item-down-1')).toBeDisabled();
+
+    const previewSchedule = within(screen.getByTestId('builder-live-preview-stage')).getByTestId(
+      'invitation-section-event_schedule',
+    );
+    const initialHeadings = within(previewSchedule).getAllByRole('heading', { level: 3 });
+    expect(initialHeadings.map((h) => h.textContent)).toEqual([
+      'Wedding Ceremony',
+      'Dinner & Reception',
+    ]);
+
+    // Move first event down -> swaps Wedding Ceremony and Dinner & Reception
+    await user.click(screen.getByTestId('schedule-move-item-down-0'));
+
+    await waitFor(() => {
+      const reorderedHeadings = within(previewSchedule).getAllByRole('heading', { level: 3 });
+      expect(reorderedHeadings.map((h) => h.textContent)).toEqual([
+        'Dinner & Reception',
+        'Wedding Ceremony',
+      ]);
+      const latestScheduleUpdate = [...mockApi.sectionUpdates].reverse().find((u) => {
+        const items = (u.payload.content as { readonly items?: readonly { title: string }[] })
+          ?.items;
+        return items?.[0]?.title === 'Dinner & Reception';
+      });
+      expect(latestScheduleUpdate).toBeDefined();
+    });
+
+    // Move second event back up -> restores original order
+    await user.click(screen.getByTestId('schedule-move-item-up-1'));
+
+    await waitFor(() => {
+      const restoredHeadings = within(previewSchedule).getAllByRole('heading', { level: 3 });
+      expect(restoredHeadings.map((h) => h.textContent)).toEqual([
+        'Wedding Ceremony',
+        'Dinner & Reception',
+      ]);
+    });
+  });
 });
