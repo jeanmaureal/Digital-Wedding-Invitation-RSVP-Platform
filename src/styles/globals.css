@@ -139,29 +139,41 @@
 }
 
 /* Vertical section rhythm (`compact` | `comfortable` | `airy`) inside <InvitationRenderer /> */
-[data-section-spacing='compact'] [data-section-type] > :is(section, header) {
+[data-section-spacing='compact']:not([data-theme-preset='royal_botanical'])
+  [data-section-type]
+  > :is(section, header) {
   padding-top: 1.75rem;
   padding-bottom: 1.75rem;
 }
-[data-section-spacing='compact'] [data-section-type='hero'] > :is(section, header) {
+[data-section-spacing='compact']:not([data-theme-preset='royal_botanical'])
+  [data-section-type='hero']
+  > :is(section, header) {
   padding-top: 2.5rem;
   padding-bottom: 2.5rem;
 }
 
-[data-section-spacing='comfortable'] [data-section-type] > :is(section, header) {
+[data-section-spacing='comfortable']:not([data-theme-preset='royal_botanical'])
+  [data-section-type]
+  > :is(section, header) {
   padding-top: 3rem;
   padding-bottom: 3rem;
 }
-[data-section-spacing='comfortable'] [data-section-type='hero'] > :is(section, header) {
+[data-section-spacing='comfortable']:not([data-theme-preset='royal_botanical'])
+  [data-section-type='hero']
+  > :is(section, header) {
   padding-top: 4rem;
   padding-bottom: 4rem;
 }
 
-[data-section-spacing='airy'] [data-section-type] > :is(section, header) {
+[data-section-spacing='airy']:not([data-theme-preset='royal_botanical'])
+  [data-section-type]
+  > :is(section, header) {
   padding-top: 4.75rem;
   padding-bottom: 4.75rem;
 }
-[data-section-spacing='airy'] [data-section-type='hero'] > :is(section, header) {
+[data-section-spacing='airy']:not([data-theme-preset='royal_botanical'])
+  [data-section-type='hero']
+  > :is(section, header) {
   padding-top: 6rem;
   padding-bottom: 6rem;
 }
@@ -347,6 +359,65 @@
   ) {
   opacity: 0.08;
   transform: scale(0.94);
+}
+
+/* Outer card shells (child of ScrollAnimatedSection so observed wrapper geometry stays stable) */
+[data-theme-preset='royal_botanical']
+  [data-section-type][data-card-motion]:not([data-card-motion='none'])
+  > :is(section, header, div),
+[data-theme-preset]:not([data-theme-preset='royal_botanical'])
+  [data-section-type][data-card-motion]:not([data-card-motion='none'])
+  > :is(section, header) {
+  transition:
+    opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.3s ease;
+  will-change: opacity, transform;
+}
+
+[data-theme-preset='royal_botanical']
+  [data-section-type][data-in-view='false'][data-card-motion='fade']
+  > :is(section, header, div),
+[data-theme-preset]:not([data-theme-preset='royal_botanical'])
+  [data-section-type][data-in-view='false'][data-card-motion='fade']
+  > :is(section, header) {
+  opacity: 0.12;
+}
+[data-theme-preset='royal_botanical']
+  [data-section-type][data-in-view='false'][data-card-motion='rise']
+  > :is(section, header, div),
+[data-theme-preset]:not([data-theme-preset='royal_botanical'])
+  [data-section-type][data-in-view='false'][data-card-motion='rise']
+  > :is(section, header) {
+  opacity: 0.08;
+  transform: translateY(28px);
+}
+[data-theme-preset='royal_botanical']
+  [data-section-type][data-in-view='false'][data-card-motion='slide_left']
+  > :is(section, header, div),
+[data-theme-preset]:not([data-theme-preset='royal_botanical'])
+  [data-section-type][data-in-view='false'][data-card-motion='slide_left']
+  > :is(section, header) {
+  opacity: 0.08;
+  transform: translateX(-32px);
+}
+[data-theme-preset='royal_botanical']
+  [data-section-type][data-in-view='false'][data-card-motion='slide_right']
+  > :is(section, header, div),
+[data-theme-preset]:not([data-theme-preset='royal_botanical'])
+  [data-section-type][data-in-view='false'][data-card-motion='slide_right']
+  > :is(section, header) {
+  opacity: 0.08;
+  transform: translateX(32px);
+}
+[data-theme-preset='royal_botanical']
+  [data-section-type][data-in-view='false'][data-card-motion='zoom_soft']
+  > :is(section, header, div),
+[data-theme-preset]:not([data-theme-preset='royal_botanical'])
+  [data-section-type][data-in-view='false'][data-card-motion='zoom_soft']
+  > :is(section, header) {
+  opacity: 0.08;
+  transform: scale(0.95);
 }
 
 /* Feature / media elements (featured photos, CTA buttons, swatches) */

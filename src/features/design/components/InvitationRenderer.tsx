@@ -1,4 +1,4 @@
-import { type CSSProperties, type JSX, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, type JSX, useEffect, useRef, useState } from 'react';
 import { BackdropAmbientEffect } from '@/features/design/components/BackdropAmbientEffect';
 import {
   BackgroundMusicPlayer,
@@ -9,13 +9,11 @@ import {
   type RoyalBotanicalHouseholdContext,
 } from '@/features/design/components/royal-botanical/RoyalBotanicalEnvelope';
 import { RoyalBotanicalInvitationView } from '@/features/design/components/royal-botanical/RoyalBotanicalInvitationView';
+import { ScrollAnimatedSection } from '@/features/design/components/ScrollAnimatedSection';
 import { OurStoryGalleryView } from '@/features/design/components/sections/OurStoryGalleryView';
 import { renderRegisteredSection } from '@/features/design/registry/sectionRegistry';
 import {
-  type CardBorderStyleId,
-  type CardTextureId,
   type CustomFontAsset,
-  type ElementMotionStyle,
   type InvitationDocument,
   parseInvitationDocument,
 } from '@/features/design/schemas/designSchemas';
@@ -93,98 +91,6 @@ function useCustomInvitationFonts(customFonts: readonly CustomFontAsset[]): void
       cancelled = true;
     };
   }, [customFonts, fontSignature]);
-}
-
-interface ScrollAnimatedSectionProps {
-  readonly sectionType: string;
-  readonly headingScale?: string | undefined;
-  readonly bodyScale?: string | undefined;
-  readonly textMotion: ElementMotionStyle;
-  readonly cardMotion: ElementMotionStyle;
-  readonly featureMotion: ElementMotionStyle;
-  readonly cardBorderStyle: CardBorderStyleId;
-  readonly cardTexture: CardTextureId;
-  readonly style: CSSProperties;
-  readonly children: ReactNode;
-}
-
-function ScrollAnimatedSection({
-  sectionType,
-  headingScale,
-  bodyScale,
-  textMotion,
-  cardMotion,
-  featureMotion,
-  cardBorderStyle,
-  cardTexture,
-  style,
-  children,
-}: ScrollAnimatedSectionProps): JSX.Element {
-  const ref = useRef<HTMLDivElement | null>(null);
-  const hasAnyMotion = textMotion !== 'none' || cardMotion !== 'none' || featureMotion !== 'none';
-
-  const [inView, setInView] = useState<boolean>(() => {
-    if (!hasAnyMotion) {
-      return true;
-    }
-    if (typeof window === 'undefined' || typeof IntersectionObserver === 'undefined') {
-      return true;
-    }
-    return false;
-  });
-
-  useEffect(() => {
-    if (!hasAnyMotion) {
-      return;
-    }
-    if (typeof window === 'undefined' || typeof IntersectionObserver === 'undefined') {
-      return;
-    }
-    const el = ref.current;
-    if (!el) {
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (!entry) {
-          return;
-        }
-        // Continuously re-triggers smoothly as the guest scrolls into and out of focus
-        setInView(entry.isIntersecting);
-      },
-      {
-        threshold: 0.1,
-        rootMargin: '-4% 0px -4% 0px',
-      },
-    );
-
-    observer.observe(el);
-    return () => {
-      observer.disconnect();
-    };
-  }, [hasAnyMotion]);
-
-  const effectiveInView = !hasAnyMotion || inView;
-
-  return (
-    <div
-      ref={ref}
-      data-section-type={sectionType}
-      data-section-heading-scale={headingScale}
-      data-section-body-scale={bodyScale}
-      data-text-motion={textMotion}
-      data-card-motion={cardMotion}
-      data-feature-motion={featureMotion}
-      data-card-border-style={cardBorderStyle}
-      data-card-texture={cardTexture}
-      data-in-view={String(effectiveInView)}
-      style={style}
-    >
-      {children}
-    </div>
-  );
 }
 
 export function InvitationRenderer({

@@ -692,4 +692,133 @@ describe('Royal Botanical Envelope Theme (<InvitationRenderer />)', () => {
       `${imageUrl}?download=royal-botanical-backdrop.jpg`,
     );
   });
+
+  it('applies ScrollAnimatedSection motion attributes, preserves default borders, and transitions data-in-view via IntersectionObserver on Royal Botanical cards', () => {
+    const baseDoc = buildRoyalBotanicalDoc();
+    const docWithCustomSectionMotion = {
+      ...baseDoc,
+      sections: baseDoc.sections.map((section) => {
+        if (section.sectionType === 'venue_travel') {
+          return {
+            ...section,
+            content: {
+              ...section.content,
+              style: {
+                cardMotion: 'slide_left' as const,
+                textMotion: 'fade' as const,
+                cardBorderStyle: 'gold_foil' as const,
+              },
+            },
+          };
+        }
+        return section;
+      }),
+    };
+
+    const { unmount } = render(
+      <InvitationRenderer
+        document={docWithCustomSectionMotion}
+        viewportMode="desktop"
+        backdropMode="frame"
+      />,
+    );
+
+    const heroWrapper = screen
+      .getByTestId('invitation-section-hero')
+      .closest('[data-section-type="hero"]');
+    expect(heroWrapper).not.toBeNull();
+    expect(heroWrapper).toHaveAttribute('data-text-motion', 'rise');
+    expect(heroWrapper).toHaveAttribute('data-card-motion', 'rise');
+    expect(heroWrapper).toHaveAttribute('data-feature-motion', 'zoom_soft');
+    expect(heroWrapper).toHaveAttribute('data-in-view', 'true');
+    expect(heroWrapper).not.toHaveAttribute('data-card-border-style');
+
+    const venueWrapper = screen
+      .getByTestId('invitation-section-venue_travel')
+      .closest('[data-section-type="venue_travel"]');
+    expect(venueWrapper).not.toBeNull();
+    expect(venueWrapper).toHaveAttribute('data-text-motion', 'fade');
+    expect(venueWrapper).toHaveAttribute('data-card-motion', 'slide_left');
+    expect(venueWrapper).toHaveAttribute('data-card-border-style', 'gold_foil');
+    unmount();
+
+    // Verify IntersectionObserver toggles data-in-view from false -> true
+    type ObserverCallback = (entries: IntersectionObserverEntry[]) => void;
+    const observers: Array<{
+      readonly callback: ObserverCallback;
+      readonly elements: Element[];
+    }> = [];
+    const originalIntersectionObserver = window.IntersectionObserver;
+
+    class MockIntersectionObserver implements IntersectionObserver {
+      readonly root = null;
+      readonly rootMargin = '0px';
+      readonly thresholds = [0];
+      private readonly record: {
+        readonly callback: ObserverCallback;
+        readonly elements: Element[];
+      };
+
+      constructor(callback: IntersectionObserverCallback) {
+        this.record = {
+          callback: (entries) => callback(entries, this),
+          elements: [],
+        };
+        observers.push(this.record);
+      }
+
+      observe(target: Element): void {
+        this.record.elements.push(target);
+      }
+      unobserve(): void {}
+      disconnect(): void {}
+      takeRecords(): IntersectionObserverEntry[] {
+        return [];
+      }
+    }
+
+    Object.defineProperty(window, 'IntersectionObserver', {
+      configurable: true,
+      writable: true,
+      value: MockIntersectionObserver,
+    });
+
+    try {
+      render(
+        <InvitationRenderer
+          document={docWithCustomSectionMotion}
+          viewportMode="desktop"
+          backdropMode="frame"
+        />,
+      );
+
+      const observedVenueWrapper = screen
+        .getByTestId('invitation-section-venue_travel')
+        .closest('[data-section-type="venue_travel"]');
+      expect(observedVenueWrapper).not.toBeNull();
+      expect(observedVenueWrapper).toHaveAttribute('data-in-view', 'false');
+
+      const matchingObserver = observers.find((obs) =>
+        obs.elements.includes(observedVenueWrapper!),
+      );
+      expect(matchingObserver).toBeDefined();
+
+      act(() => {
+        matchingObserver!.callback([
+          {
+            isIntersecting: true,
+            target: observedVenueWrapper!,
+          } as IntersectionObserverEntry,
+        ]);
+      });
+
+      expect(observedVenueWrapper).toHaveAttribute('data-in-view', 'true');
+    } finally {
+      Object.defineProperty(window, 'IntersectionObserver', {
+        configurable: true,
+        writable: true,
+        value: originalIntersectionObserver,
+      });
+    }
+  });
 });

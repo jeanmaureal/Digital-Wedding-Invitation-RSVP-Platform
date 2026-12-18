@@ -9,13 +9,14 @@ import {
   MapPin,
   Video,
 } from 'lucide-react';
-import { type CSSProperties, type JSX, useEffect, useState } from 'react';
+import { type CSSProperties, type JSX, type ReactNode, useEffect, useState } from 'react';
 import {
   CornerTulipBranch,
   PearlTrio,
   RoyalBotanicalFallingPetals,
 } from '@/features/design/components/royal-botanical/RoyalBotanicalArt';
 import type { RoyalBotanicalHouseholdContext } from '@/features/design/components/royal-botanical/RoyalBotanicalEnvelope';
+import { ScrollAnimatedSection } from '@/features/design/components/ScrollAnimatedSection';
 import { FaqNotesSection } from '@/features/design/components/sections/FaqNotesSection';
 import { GiftRegistrySection } from '@/features/design/components/sections/GiftRegistrySection';
 import { RichMarkdownText } from '@/features/design/components/sections/RichMarkdownText';
@@ -46,6 +47,7 @@ import {
 import { resolveMonogramArtwork } from '@/features/design/themes/monogramAssets';
 import {
   type ResolvedInvitationTheme,
+  resolveDefaultElementMotions,
   resolveSectionStyleOverrides,
 } from '@/features/design/themes/themePresets';
 
@@ -1196,6 +1198,40 @@ export function RoyalBotanicalInvitationView({
       navItems.push({ id: 'rb-section-dress_code', label: 'ATTIRE' });
   }
 
+  const defaultMotions = resolveDefaultElementMotions(resolvedTheme.animationStyle);
+
+  function wrapSection(
+    section: InvitationSection,
+    node: ReactNode,
+    className = 'w-full',
+  ): JSX.Element {
+    const secStyle = section.content.style;
+    const textMotion = secStyle?.textMotion ?? defaultMotions.textMotion;
+    const cardMotion = secStyle?.cardMotion ?? defaultMotions.cardMotion;
+    const featureMotion = secStyle?.featureMotion ?? defaultMotions.featureMotion;
+    const headingScale =
+      secStyle?.headingSize && secStyle.headingSize !== 'md' ? secStyle.headingSize : undefined;
+    const bodyScale =
+      secStyle?.bodySize && secStyle.bodySize !== 'md' ? secStyle.bodySize : undefined;
+
+    return (
+      <ScrollAnimatedSection
+        key={section.id}
+        sectionType={section.sectionType}
+        headingScale={headingScale}
+        bodyScale={bodyScale}
+        textMotion={textMotion}
+        cardMotion={cardMotion}
+        featureMotion={featureMotion}
+        cardBorderStyle={secStyle?.cardBorderStyle}
+        cardTexture={secStyle?.cardTexture}
+        className={className}
+      >
+        {node}
+      </ScrollAnimatedSection>
+    );
+  }
+
   // Group adjacent venue_travel + event_schedule into a side-by-side 2-column row (matching Image 5!)
   const renderedBlocks: JSX.Element[] = [];
   let i = 0;
@@ -1217,15 +1253,23 @@ export function RoyalBotanicalInvitationView({
           key={`pair-${current.id}-${next.id}`}
           className={`mx-auto grid w-full max-w-4xl items-start gap-6 ${isMobileFrame ? 'grid-cols-1' : 'md:grid-cols-2'}`}
         >
-          {current.sectionType === 'venue_travel' ? (
-            <RoyalVenueCard content={current.content} style={firstStyle} />
-          ) : (
-            <RoyalScheduleCard content={current.content} style={firstStyle} />
+          {wrapSection(
+            current,
+            current.sectionType === 'venue_travel' ? (
+              <RoyalVenueCard content={current.content} style={firstStyle} />
+            ) : (
+              <RoyalScheduleCard content={current.content} style={firstStyle} />
+            ),
+            'min-w-0 w-full',
           )}
-          {next.sectionType === 'venue_travel' ? (
-            <RoyalVenueCard content={next.content} style={secondStyle} />
-          ) : (
-            <RoyalScheduleCard content={next.content} style={secondStyle} />
+          {wrapSection(
+            next,
+            next.sectionType === 'venue_travel' ? (
+              <RoyalVenueCard content={next.content} style={secondStyle} />
+            ) : (
+              <RoyalScheduleCard content={next.content} style={secondStyle} />
+            ),
+            'min-w-0 w-full',
           )}
         </div>,
       );
@@ -1242,92 +1286,111 @@ export function RoyalBotanicalInvitationView({
     switch (current.sectionType) {
       case 'hero':
         renderedBlocks.push(
-          <RoyalHeroCard
-            key={current.id}
-            content={current.content}
-            wedding={wedding}
-            monogramImageUrl={monogramArtwork?.imageUrl}
-            monogramIncludesNames={monogramArtwork?.includesNames}
-            household={household}
-            canShowRsvpCta={canShowRsvpCta}
-            isOnlineOnly={isOnlineOnlyVenue}
-            onPrimaryAction={onPrimaryRsvpAction}
-            style={sectionStyle}
-          />,
+          wrapSection(
+            current,
+            <RoyalHeroCard
+              content={current.content}
+              wedding={wedding}
+              monogramImageUrl={monogramArtwork?.imageUrl}
+              monogramIncludesNames={monogramArtwork?.includesNames}
+              household={household}
+              canShowRsvpCta={canShowRsvpCta}
+              isOnlineOnly={isOnlineOnlyVenue}
+              onPrimaryAction={onPrimaryRsvpAction}
+              style={sectionStyle}
+            />,
+          ),
         );
         break;
       case 'our_story':
         renderedBlocks.push(
-          <RoyalOurStoryCard
-            key={current.id}
-            content={current.content}
-            wedding={wedding}
-            onOpenFullStory={onOpenFullStory}
-            style={sectionStyle}
-          />,
+          wrapSection(
+            current,
+            <RoyalOurStoryCard
+              content={current.content}
+              wedding={wedding}
+              onOpenFullStory={onOpenFullStory}
+              style={sectionStyle}
+            />,
+          ),
         );
         break;
       case 'venue_travel':
         renderedBlocks.push(
-          <div key={current.id} className="mx-auto w-full max-w-3xl">
-            <RoyalVenueCard content={current.content} style={sectionStyle} />
-          </div>,
+          wrapSection(
+            current,
+            <div className="mx-auto w-full max-w-3xl">
+              <RoyalVenueCard content={current.content} style={sectionStyle} />
+            </div>,
+          ),
         );
         break;
       case 'event_schedule':
         renderedBlocks.push(
-          <div key={current.id} className="mx-auto w-full max-w-3xl">
-            <RoyalScheduleCard content={current.content} style={sectionStyle} />
-          </div>,
+          wrapSection(
+            current,
+            <div className="mx-auto w-full max-w-3xl">
+              <RoyalScheduleCard content={current.content} style={sectionStyle} />
+            </div>,
+          ),
         );
         break;
       case 'dress_code':
         renderedBlocks.push(
-          <RoyalDressCodeCard key={current.id} content={current.content} style={sectionStyle} />,
+          wrapSection(
+            current,
+            <RoyalDressCodeCard content={current.content} style={sectionStyle} />,
+          ),
         );
         break;
       case 'faq_notes':
         renderedBlocks.push(
-          <div
-            key={current.id}
-            className="mx-auto w-full max-w-4xl overflow-hidden rounded-[26px] border bg-[#FBF9F2] shadow-[0_14px_38px_-18px_rgba(47,58,38,0.14)]"
-            style={{ borderColor: '#E5DBC0', ...sectionStyle }}
-          >
-            <FaqNotesSection
-              content={current.content}
-              ornamentStyle={resolvedTheme.ornamentStyle}
-            />
-          </div>,
+          wrapSection(
+            current,
+            <div
+              className="mx-auto w-full max-w-4xl overflow-hidden rounded-[26px] border bg-[#FBF9F2] shadow-[0_14px_38px_-18px_rgba(47,58,38,0.14)]"
+              style={{ borderColor: '#E5DBC0', ...sectionStyle }}
+            >
+              <FaqNotesSection
+                content={current.content}
+                ornamentStyle={resolvedTheme.ornamentStyle}
+              />
+            </div>,
+          ),
         );
         break;
       case 'gift_registry':
         renderedBlocks.push(
-          <div
-            key={current.id}
-            className="mx-auto w-full max-w-4xl overflow-hidden rounded-[26px] border bg-[#FBF9F2] shadow-[0_14px_38px_-18px_rgba(47,58,38,0.14)]"
-            style={{ borderColor: '#E5DBC0', ...sectionStyle }}
-          >
-            <GiftRegistrySection
-              content={current.content}
-              ornamentStyle={resolvedTheme.ornamentStyle}
-            />
-          </div>,
+          wrapSection(
+            current,
+            <div
+              className="mx-auto w-full max-w-4xl overflow-hidden rounded-[26px] border bg-[#FBF9F2] shadow-[0_14px_38px_-18px_rgba(47,58,38,0.14)]"
+              style={{ borderColor: '#E5DBC0', ...sectionStyle }}
+            >
+              <GiftRegistrySection
+                content={current.content}
+                ornamentStyle={resolvedTheme.ornamentStyle}
+              />
+            </div>,
+          ),
         );
         break;
       case 'rsvp_banner':
         renderedBlocks.push(
-          <div
-            key={current.id}
-            className="mx-auto w-full max-w-4xl overflow-hidden rounded-[26px] border bg-[#FBF9F2] shadow-[0_14px_38px_-18px_rgba(47,58,38,0.14)]"
-            style={{ borderColor: '#E5DBC0', ...sectionStyle }}
-          >
-            <RsvpBannerSection
-              content={current.content}
-              wedding={wedding}
-              ornamentStyle={resolvedTheme.ornamentStyle}
-              onPrimaryAction={onPrimaryRsvpAction}
-            />
-          </div>,
+          wrapSection(
+            current,
+            <div
+              className="mx-auto w-full max-w-4xl overflow-hidden rounded-[26px] border bg-[#FBF9F2] shadow-[0_14px_38px_-18px_rgba(47,58,38,0.14)]"
+              style={{ borderColor: '#E5DBC0', ...sectionStyle }}
+            >
+              <RsvpBannerSection
+                content={current.content}
+                wedding={wedding}
+                ornamentStyle={resolvedTheme.ornamentStyle}
+                onPrimaryAction={onPrimaryRsvpAction}
+              />
+            </div>,
+          ),
         );
         break;
     }
