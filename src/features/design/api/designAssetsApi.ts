@@ -6,14 +6,22 @@ import type { TypedSupabaseClient } from '@/lib/supabase/publicClient';
 export const WEDDING_ASSETS_BUCKET = 'wedding-assets' as const;
 
 export type WeddingAssetCategory =
-  'backgrounds' | 'fonts' | 'milestones' | 'gifts' | 'monograms' | 'venues';
+  | 'backgrounds'
+  | 'fonts'
+  | 'milestones'
+  | 'gifts'
+  | 'monograms'
+  | 'venues'
+  | 'audio';
 
 const IMAGE_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'webp', 'avif', 'gif']);
 const MOTION_VIDEO_EXTENSIONS = new Set(['mp4', 'webm', 'mov']);
 const FONT_EXTENSIONS = new Set(['ttf', 'otf', 'woff', 'woff2']);
+const AUDIO_EXTENSIONS = new Set(['mp3', 'm4a', 'ogg', 'wav', 'webm', 'aac']);
 
 const MAX_IMAGE_BYTES = 50 * 1024 * 1024; // 50 MiB
 const MAX_FONT_BYTES = 15 * 1024 * 1024; // 15 MiB
+const MAX_AUDIO_BYTES = 20 * 1024 * 1024; // 20 MiB
 
 const MIME_BY_EXTENSION: Readonly<Record<string, string>> = {
   jpg: 'image/jpeg',
@@ -29,6 +37,11 @@ const MIME_BY_EXTENSION: Readonly<Record<string, string>> = {
   otf: 'font/otf',
   woff: 'font/woff',
   woff2: 'font/woff2',
+  mp3: 'audio/mpeg',
+  m4a: 'audio/mp4',
+  ogg: 'audio/ogg',
+  wav: 'audio/wav',
+  aac: 'audio/aac',
 };
 
 export function isVideoAssetUrl(url: string | null | undefined): boolean {
@@ -59,6 +72,12 @@ export function deriveFontDisplayName(fileName: string): string {
   const withoutExt = fileName.replace(/\.[^.]+$/, '');
   const cleaned = withoutExt.replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
   return (cleaned || 'Custom Font').slice(0, 60);
+}
+
+export function deriveAudioDisplayTitle(fileName: string): string {
+  const withoutExt = fileName.replace(/\.[^.]+$/, '');
+  const cleaned = withoutExt.replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return (cleaned || 'Wedding Soundtrack').slice(0, 80);
 }
 
 export function validateWeddingAssetFile(
@@ -109,6 +128,30 @@ export function validateWeddingAssetFile(
       ok: true,
       ext,
       contentType: MIME_BY_EXTENSION[ext] ?? file.type ?? (isVideo ? 'video/mp4' : 'image/jpeg'),
+    };
+  }
+
+  if (category === 'audio') {
+    if (!AUDIO_EXTENSIONS.has(ext)) {
+      return {
+        ok: false,
+        message:
+          'Unsupported audio format. Please upload an .mp3, .m4a, .ogg, .wav, .webm, or .aac file.',
+      };
+    }
+    if (file.size <= 0 || file.size > MAX_AUDIO_BYTES) {
+      return {
+        ok: false,
+        message: 'Audio file must be between 1 byte and 20 MB.',
+      };
+    }
+    return {
+      ok: true,
+      ext,
+      contentType:
+        ext === 'webm'
+          ? 'audio/webm'
+          : (MIME_BY_EXTENSION[ext] ?? (file.type || 'audio/mpeg')),
     };
   }
 

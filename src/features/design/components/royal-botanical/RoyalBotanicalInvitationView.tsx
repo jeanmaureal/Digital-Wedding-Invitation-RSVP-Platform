@@ -186,7 +186,7 @@ function RoyalHeroCard({
     <header
       id="rb-section-hero"
       data-testid="invitation-section-hero"
-      className="relative mx-auto w-full max-w-3xl overflow-hidden rounded-[28px] border bg-[#FBF9F2] p-3 shadow-[0_20px_50px_-20px_rgba(47,58,38,0.18)] sm:p-5"
+      className="relative mx-auto w-full max-w-3xl scroll-mt-20 overflow-hidden rounded-[28px] border bg-[#FBF9F2] p-3 shadow-[0_20px_50px_-20px_rgba(47,58,38,0.18)] sm:p-5"
       style={{
         borderColor: '#E5DBC0',
         ...style,
@@ -556,7 +556,7 @@ function RoyalOurStoryCard({
       id="rb-section-our_story"
       data-testid="invitation-section-our_story"
       data-photo-alignment={photoAlignment}
-      className="mx-auto w-full max-w-4xl space-y-6"
+      className="mx-auto w-full max-w-4xl scroll-mt-20 space-y-6"
       style={style}
     >
       <div className="space-y-2 text-center">
@@ -682,7 +682,7 @@ function RoyalVenueCard({
     <section
       id="rb-section-venue_travel"
       data-testid="invitation-section-venue_travel"
-      className="flex flex-col rounded-[26px] border bg-[#FBF9F2] p-7 text-left shadow-[0_14px_38px_-18px_rgba(47,58,38,0.14)] sm:p-9"
+      className="flex scroll-mt-20 flex-col rounded-[26px] border bg-[#FBF9F2] p-7 text-left shadow-[0_14px_38px_-18px_rgba(47,58,38,0.14)] sm:p-9"
       style={{ borderColor: '#E5DBC0', ...style }}
     >
       <div className="space-y-4">
@@ -836,7 +836,7 @@ function RoyalScheduleCard({
     <section
       id="rb-section-event_schedule"
       data-testid="invitation-section-event_schedule"
-      className="flex flex-col rounded-[26px] border bg-[#FBF9F2] p-7 text-left shadow-[0_14px_38px_-18px_rgba(47,58,38,0.14)] sm:p-9"
+      className="flex scroll-mt-20 flex-col rounded-[26px] border bg-[#FBF9F2] p-7 text-left shadow-[0_14px_38px_-18px_rgba(47,58,38,0.14)] sm:p-9"
       style={{ borderColor: '#E5DBC0', ...style }}
     >
       <div className="space-y-4">
@@ -932,7 +932,7 @@ function RoyalDressCodeCard({
     <section
       id="rb-section-dress_code"
       data-testid="invitation-section-dress_code"
-      className="relative mx-auto w-full max-w-4xl overflow-hidden rounded-[26px] border bg-[#FBF9F2] px-6 py-10 text-center shadow-[0_14px_38px_-18px_rgba(47,58,38,0.14)] sm:px-12 sm:py-12"
+      className="relative mx-auto w-full max-w-4xl scroll-mt-20 overflow-hidden rounded-[26px] border bg-[#FBF9F2] px-6 py-10 text-center shadow-[0_14px_38px_-18px_rgba(47,58,38,0.14)] sm:px-12 sm:py-12"
       style={{ borderColor: '#E5DBC0', ...style }}
     >
       {/* Subtle corner pearls */}

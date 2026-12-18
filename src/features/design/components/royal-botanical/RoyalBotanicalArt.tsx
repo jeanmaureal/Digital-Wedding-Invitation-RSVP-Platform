@@ -1,4 +1,4 @@
-import type { CSSProperties, JSX } from 'react';
+import { type CSSProperties, type JSX, useId } from 'react';
 
 export function PearlTrio({
   withLines = false,
@@ -406,70 +406,273 @@ export function WaxSealMonogram({
   readonly imageUrl?: string | undefined;
   readonly className?: string;
 }): JSX.Element {
+  const uid = useId().replace(/:/g, '');
   const ampParts = /^([^&]+)&([^&]+)$/.exec(monogram.trim());
+
+  const outerWaxPath =
+    'M 60 9 C 68 9, 73 18, 82 22 C 92 26, 100 30, 101 41 C 102 49, 109 53, 109 61 C 109 69, 103 75, 102 84 C 101 97, 92 108, 79 109 C 71 109, 67 107, 60 109 C 52 111, 46 115, 39 114 C 31 113, 28 104, 24 96 C 19 88, 10 83, 10 72 C 10 62, 16 56, 17 47 C 18 35, 20 25, 31 22 C 42 19, 51 9, 60 9 Z';
+  const raisedBeadPath =
+    'M 60 15.5 C 66.5 15.5, 71 22.5, 78.5 26 C 87 30, 94 33.5, 95 43 C 96 49.5, 102 53.5, 102 61 C 102 67.5, 97 73, 96 81 C 95 92, 87.5 101.5, 77 102.5 C 70.5 103, 66.5 101.5, 60 103 C 53.5 104.5, 48 108, 41.5 107 C 35 106, 32.5 98.5, 29 91.5 C 24.5 84.5, 17 80.5, 17 71 C 17 62.5, 22 57.5, 23 49.5 C 24 39.5, 26 31, 35 28 C 44 25, 52.5 15.5, 60 15.5 Z';
 
   return (
     <div className={`relative inline-flex flex-col items-center justify-center ${className}`}>
-      {/* Metallic gold seal disc */}
-      <div
-        className="relative z-10 flex size-16 items-center justify-center rounded-full shadow-lg sm:size-[72px]"
-        style={{
-          background:
-            'radial-gradient(circle at 32% 28%, #F8E8A6 0%, #DFC068 48%, #B8943A 85%, #9B7928 100%)',
-          boxShadow:
-            '0 10px 24px -6px rgba(18, 24, 12, 0.55), inset 0 2px 4px rgba(255, 250, 224, 0.7), inset 0 -3px 6px rgba(120, 90, 20, 0.45)',
-        }}
-      >
-        <div
-          className="flex size-[52px] items-center justify-center rounded-full border sm:size-[58px]"
+      {/* Hand-poured antique gold wax seal with recessed stamped basin */}
+      <div className="relative z-10 flex size-[88px] items-center justify-center sm:size-[100px]">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 120 120"
+          className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+        >
+          <defs>
+            <filter id={`rb-wax-shadow-${uid}`} x="-25%" y="-25%" width="150%" height="150%">
+              <feDropShadow dx="0" dy="4" stdDeviation="4" floodColor="#10160A" floodOpacity="0.58" />
+              <feDropShadow
+                dx="0"
+                dy="1.2"
+                stdDeviation="1.2"
+                floodColor="#0E1408"
+                floodOpacity="0.45"
+              />
+            </filter>
+
+            <radialGradient id={`rb-wax-body-${uid}`} cx="32%" cy="26%" r="74%">
+              <stop offset="0%" stopColor="#F7E49E" />
+              <stop offset="30%" stopColor="#E4C36A" />
+              <stop offset="64%" stopColor="#C69E3F" />
+              <stop offset="86%" stopColor="#9E7722" />
+              <stop offset="100%" stopColor="#6A4B0E" />
+            </radialGradient>
+
+            <linearGradient id={`rb-wax-rim-light-${uid}`} x1="12%" y1="10%" x2="88%" y2="90%">
+              <stop offset="0%" stopColor="#FFF6CC" stopOpacity="0.85" />
+              <stop offset="48%" stopColor="#E5C56E" stopOpacity="0.18" />
+              <stop offset="100%" stopColor="#4D3408" stopOpacity="0.72" />
+            </linearGradient>
+
+            <radialGradient id={`rb-wax-basin-${uid}`} cx="64%" cy="68%" r="72%">
+              <stop offset="0%" stopColor="#ECD284" />
+              <stop offset="42%" stopColor="#DFC068" />
+              <stop offset="78%" stopColor="#A78028" />
+              <stop offset="100%" stopColor="#8C671A" />
+            </radialGradient>
+
+            <linearGradient id={`rb-wax-basin-shadow-${uid}`} x1="15%" y1="12%" x2="85%" y2="88%">
+              <stop offset="0%" stopColor="#4B3207" stopOpacity="0.78" />
+              <stop offset="50%" stopColor="#9E7722" stopOpacity="0.08" />
+              <stop offset="100%" stopColor="#FFF3C2" stopOpacity="0.72" />
+            </linearGradient>
+
+            <filter id={`rb-wax-grain-${uid}`} x="0%" y="0%" width="100%" height="100%">
+              <feTurbulence
+                type="fractalNoise"
+                baseFrequency="0.85"
+                numOctaves="3"
+                seed="7"
+                result="noise"
+              />
+              <feColorMatrix type="saturate" values="0" in="noise" />
+            </filter>
+
+            <filter id={`rb-wax-rim-blur-${uid}`} x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="2.2" />
+            </filter>
+
+            <filter id={`rb-wax-sheen-blur-${uid}`} x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="1.1" />
+            </filter>
+
+            <clipPath id={`rb-wax-clip-${uid}`}>
+              <path d={outerWaxPath} />
+            </clipPath>
+          </defs>
+
+          {/* Outer organic poured-wax silhouette */}
+          <path
+            d={outerWaxPath}
+            fill={`url(#rb-wax-body-${uid})`}
+            filter={`url(#rb-wax-shadow-${uid})`}
+          />
+
+          {/* Subtle wax grain, rolled molten rim, and specular catchlights */}
+          <g clipPath={`url(#rb-wax-clip-${uid})`}>
+            <rect
+              x="0"
+              y="0"
+              width="120"
+              height="120"
+              filter={`url(#rb-wax-grain-${uid})`}
+              opacity="0.09"
+              style={{ mixBlendMode: 'overlay' }}
+            />
+            <path
+              d={raisedBeadPath}
+              fill="none"
+              stroke={`url(#rb-wax-rim-light-${uid})`}
+              strokeWidth="7.5"
+              opacity="0.72"
+            />
+            <path
+              d="M 48 18 C 53 13.5, 61 12.5, 69 17.5"
+              fill="none"
+              stroke="#FFF8D6"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              opacity="0.72"
+              filter={`url(#rb-wax-sheen-blur-${uid})`}
+            />
+            <path
+              d="M 92 31 C 96 34.5, 97.5 39, 97 44"
+              fill="none"
+              stroke="#FFF6CE"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              opacity="0.52"
+              filter={`url(#rb-wax-sheen-blur-${uid})`}
+            />
+            <path
+              d="M 104 54 C 106 58.5, 105.5 63.5, 102.5 68"
+              fill="none"
+              stroke="#FFF8D6"
+              strokeWidth="2.1"
+              strokeLinecap="round"
+              opacity="0.65"
+              filter={`url(#rb-wax-sheen-blur-${uid})`}
+            />
+            <path
+              d="M 96 90 C 93 98, 86 103.5, 78 104.5"
+              fill="none"
+              stroke="#FFF6CE"
+              strokeWidth="2.1"
+              strokeLinecap="round"
+              opacity="0.58"
+              filter={`url(#rb-wax-sheen-blur-${uid})`}
+            />
+            <path
+              d="M 47 109 C 41 111.5, 36 110, 32.5 105"
+              fill="none"
+              stroke="#FFF8D6"
+              strokeWidth="2.3"
+              strokeLinecap="round"
+              opacity="0.68"
+              filter={`url(#rb-wax-sheen-blur-${uid})`}
+            />
+            <path
+              d="M 15.5 64 C 13.5 70.5, 14.5 77.5, 19.5 83.5"
+              fill="none"
+              stroke="#FFF8D6"
+              strokeWidth="2.3"
+              strokeLinecap="round"
+              opacity="0.68"
+              filter={`url(#rb-wax-sheen-blur-${uid})`}
+            />
+            <path
+              d="M 22 40 C 23 32, 27 27, 35 25"
+              fill="none"
+              stroke="#FFF8D6"
+              strokeWidth="2"
+              strokeLinecap="round"
+              opacity="0.55"
+              filter={`url(#rb-wax-sheen-blur-${uid})`}
+            />
+            <path
+              d={outerWaxPath}
+              fill="none"
+              stroke="#4A3207"
+              strokeWidth="4"
+              opacity="0.35"
+              filter={`url(#rb-wax-rim-blur-${uid})`}
+            />
+          </g>
+
+          {/* Crisp circular stamp ridge */}
+          <circle
+            cx="60"
+            cy="62"
+            r="36.5"
+            fill="none"
+            stroke={`url(#rb-wax-rim-light-${uid})`}
+            strokeWidth="2.6"
+            opacity="0.85"
+          />
+
+          {/* Deeply recessed circular stamped basin */}
+          <circle cx="60" cy="62" r="33.5" fill={`url(#rb-wax-basin-${uid})`} />
+          <circle
+            cx="60"
+            cy="62"
+            r="32.7"
+            fill="none"
+            stroke={`url(#rb-wax-basin-shadow-${uid})`}
+            strokeWidth="2.8"
+          />
+
+          {/* Delicate engraved inner hairline ring */}
+          <circle
+            cx="60"
+            cy="62"
+            r="29"
+            fill="none"
+            stroke="#6B4C10"
+            strokeWidth="0.7"
+            opacity="0.45"
+          />
+          <circle
+            cx="60.4"
+            cy="62.5"
+            r="29"
+            fill="none"
+            stroke="#FFF2C2"
+            strokeWidth="0.6"
+            opacity="0.42"
+          />
+        </svg>
+
+        <span
+          data-testid="wax-seal-monogram"
+          className="relative z-10 mt-[2px] inline-flex items-baseline justify-center italic tracking-wide"
           style={{
-            borderColor: 'rgba(130, 98, 26, 0.42)',
-            boxShadow: 'inset 0 1px 2px rgba(255, 252, 232, 0.55)',
+            fontFamily: "Garamond, 'Baskerville Old Face', 'Palatino Linotype', Georgia, serif",
+            color: '#3E2B09',
+            textShadow:
+              '0 1px 0 rgba(255, 246, 204, 0.58), 0 -0.75px 0.6px rgba(48, 30, 4, 0.35)',
           }}
         >
-          <span
-            data-testid="wax-seal-monogram"
-            className="inline-flex items-baseline justify-center italic tracking-wide"
-            style={{
-              fontFamily: "Garamond, 'Baskerville Old Face', 'Palatino Linotype', Georgia, serif",
-              color: '#344026',
-              textShadow: '0 1px 0 rgba(255, 248, 214, 0.5)',
-            }}
-          >
-            {imageUrl ? (
-              <img
-                data-testid="wax-seal-monogram-image"
-                src={imageUrl}
-                alt={monogram ? `${monogram} monogram` : 'Wedding monogram'}
-                className="size-10 object-contain sm:size-11"
-                style={{ filter: 'drop-shadow(0 1px 1px rgba(42, 32, 8, 0.3))' }}
-              />
-            ) : ampParts ? (
-              <>
-                <span
-                  data-testid="wax-seal-initial-first"
-                  className="text-[20px] leading-none sm:text-[23px]"
-                >
-                  {ampParts[1]}
-                </span>
-                <span
-                  data-testid="wax-seal-ampersand"
-                  className="mx-[1px] text-[13px] leading-none opacity-90 sm:text-[15px]"
-                >
-                  &amp;
-                </span>
-                <span
-                  data-testid="wax-seal-initial-second"
-                  className="text-[20px] leading-none sm:text-[23px]"
-                >
-                  {ampParts[2]}
-                </span>
-              </>
-            ) : (
-              <span className="text-base sm:text-lg">{monogram}</span>
-            )}
-          </span>
-        </div>
+          {imageUrl ? (
+            <img
+              data-testid="wax-seal-monogram-image"
+              src={imageUrl}
+              alt={monogram ? `${monogram} monogram` : 'Wedding monogram'}
+              className="size-10 object-contain sm:size-11"
+              style={{
+                filter:
+                  'drop-shadow(0 1px 0 rgba(255, 246, 204, 0.55)) drop-shadow(0 -0.6px 0.8px rgba(48, 30, 4, 0.38))',
+              }}
+            />
+          ) : ampParts ? (
+            <>
+              <span
+                data-testid="wax-seal-initial-first"
+                className="text-[20px] leading-none sm:text-[23px]"
+              >
+                {ampParts[1]}
+              </span>
+              <span
+                data-testid="wax-seal-ampersand"
+                className="mx-[1px] text-[13px] leading-none opacity-90 sm:text-[15px]"
+              >
+                &amp;
+              </span>
+              <span
+                data-testid="wax-seal-initial-second"
+                className="text-[20px] leading-none sm:text-[23px]"
+              >
+                {ampParts[2]}
+              </span>
+            </>
+          ) : (
+            <span className="text-base sm:text-lg">{monogram}</span>
+          )}
+        </span>
       </div>
 
       {/* Olive ribbon bow peeking cleanly beneath the wax seal */}
@@ -477,7 +680,7 @@ export function WaxSealMonogram({
         aria-hidden="true"
         viewBox="0 0 68 32"
         fill="none"
-        className="-mt-1.5 h-8 w-16 drop-shadow-[0_3px_5px_rgba(16,22,10,0.45)]"
+        className="-mt-3 h-8 w-16 drop-shadow-[0_3px_5px_rgba(16,22,10,0.45)]"
       >
         <path
           d="M34 11 C 23 2, 7 4, 9 15 C 11 22, 24 19, 34 14 Z"

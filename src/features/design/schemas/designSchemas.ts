@@ -323,6 +323,9 @@ export const themeTokenOverridesSchema = z.strictObject({
   monogramOrder: monogramOrderSchema.optional(),
   monogramPreset: monogramPresetSchema.optional(),
   monogramImageUrl: httpsUrlSchema.optional(),
+  backgroundMusicUrl: httpsUrlSchema.optional(),
+  backgroundMusicTitle: safeOptionalLineString(80, 'Music title').optional(),
+  backgroundMusicAutoplay: z.boolean().optional(),
 });
 
 export type ThemeTokenOverrides = z.output<typeof themeTokenOverridesSchema>;

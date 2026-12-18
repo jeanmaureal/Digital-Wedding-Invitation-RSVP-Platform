@@ -1,6 +1,10 @@
 import { type CSSProperties, type JSX, type ReactNode, useEffect, useRef, useState } from 'react';
 import { BackdropAmbientEffect } from '@/features/design/components/BackdropAmbientEffect';
 import {
+  BackgroundMusicPlayer,
+  type BackgroundMusicPlayerHandle,
+} from '@/features/design/components/BackgroundMusicPlayer';
+import {
   RoyalBotanicalEnvelope,
   type RoyalBotanicalHouseholdContext,
 } from '@/features/design/components/royal-botanical/RoyalBotanicalEnvelope';
@@ -193,6 +197,7 @@ export function InvitationRenderer({
 }: InvitationRendererProps): JSX.Element {
   const [activeView, setActiveView] = useState<'invitation' | 'story'>('invitation');
   const [envelopeOpen, setEnvelopeOpen] = useState<boolean>(() => backdropMode !== 'page');
+  const musicPlayerRef = useRef<BackgroundMusicPlayerHandle | null>(null);
 
   const validation = parseInvitationDocument(rawDocument);
   const resolvedTheme = validation.ok ? resolveInvitationTheme(validation.data.theme) : null;
@@ -358,8 +363,8 @@ export function InvitationRenderer({
       aria-label={`${doc.wedding.title} invitation`}
       className={
         isRoyalBotanical && isPageBackdrop
-          ? 'relative z-10 w-full overflow-hidden'
-          : `relative z-10 overflow-hidden rounded-xl border ${
+          ? 'relative z-10 w-full overflow-x-clip'
+          : `relative z-10 overflow-clip rounded-xl border ${
               hasOuterBackdrop ? 'shadow-lg' : 'shadow-sm'
             }`
       }
@@ -376,6 +381,9 @@ export function InvitationRenderer({
           household={household}
           isFullPage={isPageBackdrop}
           hasBackgroundMedia={hasBackgroundMedia}
+          onStartOpening={() => {
+            musicPlayerRef.current?.tryStartPlayback();
+          }}
           onOpened={handleOpenEnvelope}
         />
       ) : activeView === 'story' && storySection && storySection.sectionType === 'our_story' ? (
@@ -518,6 +526,16 @@ export function InvitationRenderer({
         >
           {articleNode}
         </div>
+        {resolvedTheme.backgroundMusicUrl ? (
+          <BackgroundMusicPlayer
+            ref={musicPlayerRef}
+            src={resolvedTheme.backgroundMusicUrl}
+            title={resolvedTheme.backgroundMusicTitle}
+            autoplay={resolvedTheme.backgroundMusicAutoplay}
+            waitForEnvelopeOpen={isRoyalBotanical && !envelopeOpen}
+            coupleNames={`${doc.wedding.partnerOneName} & ${doc.wedding.partnerTwoName}`}
+          />
+        ) : null}
       </>
     );
   }
@@ -528,7 +546,7 @@ export function InvitationRenderer({
       data-viewport-mode={viewportMode}
       className={
         hasOuterBackdrop
-          ? `relative isolate overflow-hidden rounded-xl p-4 transition-all sm:p-8 ${
+          ? `relative isolate overflow-clip rounded-xl p-4 transition-all sm:p-8 ${
               isMobileFrame ? 'mx-auto w-full max-w-[440px]' : 'w-full'
             }`
           : isMobileFrame

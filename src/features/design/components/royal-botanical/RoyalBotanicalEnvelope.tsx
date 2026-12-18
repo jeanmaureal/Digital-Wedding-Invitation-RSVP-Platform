@@ -28,6 +28,7 @@ export interface RoyalBotanicalEnvelopeProps {
   readonly household?: RoyalBotanicalHouseholdContext | undefined;
   readonly isFullPage?: boolean | undefined;
   readonly hasBackgroundMedia?: boolean | undefined;
+  readonly onStartOpening?: (() => void) | undefined;
   readonly onOpened: () => void;
 }
 
@@ -42,6 +43,7 @@ export function RoyalBotanicalEnvelope({
   household,
   isFullPage = true,
   hasBackgroundMedia = false,
+  onStartOpening,
   onOpened,
 }: RoyalBotanicalEnvelopeProps): JSX.Element {
   const [phase, setPhase] = useState<EnvelopePhase>('closed');
@@ -82,6 +84,7 @@ export function RoyalBotanicalEnvelope({
 
     if (phase === 'closed') {
       clearPendingTimers();
+      onStartOpening?.();
 
       if (prefersReducedMotion) {
         setPhase('open');

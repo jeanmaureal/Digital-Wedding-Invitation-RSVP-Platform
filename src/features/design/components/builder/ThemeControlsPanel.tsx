@@ -1,4 +1,13 @@
-import { Check, Image as ImageIcon, Loader2, RotateCcw, Trash2, Type, Upload } from 'lucide-react';
+import {
+  Check,
+  Image as ImageIcon,
+  Loader2,
+  Music,
+  RotateCcw,
+  Trash2,
+  Type,
+  Upload,
+} from 'lucide-react';
 import { type ChangeEvent, type JSX, useRef, useState } from 'react';
 import { FormFieldError } from '@/components/forms/FormFieldError';
 import { Badge } from '@/components/ui/badge';
@@ -7,6 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import {
+  deriveAudioDisplayTitle,
   deriveFontDisplayName,
   uploadWeddingDesignAsset,
 } from '@/features/design/api/designAssetsApi';
@@ -180,6 +190,16 @@ function buildCleanTokenOverrides(raw: Partial<ThemeTokenOverrides>): ThemeToken
   } else if (raw.monogramImageUrl) {
     cleaned.monogramImageUrl = raw.monogramImageUrl;
   }
+  if (raw.backgroundMusicUrl) {
+    cleaned.backgroundMusicUrl = raw.backgroundMusicUrl;
+    const trimmedTitle = raw.backgroundMusicTitle?.trim();
+    if (trimmedTitle) {
+      cleaned.backgroundMusicTitle = trimmedTitle;
+    }
+    if (raw.backgroundMusicAutoplay === false) {
+      cleaned.backgroundMusicAutoplay = false;
+    }
+  }
   return cleaned as ThemeTokenOverrides;
 }
 
@@ -229,25 +249,37 @@ export function ThemeControlsPanel({
   const [isUploadingFont, setIsUploadingFont] = useState(false);
   const [fontUploadError, setFontUploadError] = useState<string | null>(null);
 
+  const [musicUrlInput, setMusicUrlInput] = useState<string>(overrides.backgroundMusicUrl ?? '');
+  const [musicTitleInput, setMusicTitleInput] = useState<string>(
+    overrides.backgroundMusicTitle ?? '',
+  );
+  const [musicUrlError, setMusicUrlError] = useState<string | null>(null);
+  const [musicPreviewFailed, setMusicPreviewFailed] = useState(false);
+  const [isUploadingMusic, setIsUploadingMusic] = useState(false);
+
   const bgFileInputRef = useRef<HTMLInputElement | null>(null);
   const monogramFileInputRef = useRef<HTMLInputElement | null>(null);
   const fontFileInputRef = useRef<HTMLInputElement | null>(null);
+  const musicFileInputRef = useRef<HTMLInputElement | null>(null);
 
   const hasAnyOverrides =
     Object.keys(overrides).length > 0 ||
     Object.values(colorInputs).some((v) => v.trim().length > 0) ||
     bgUrlInput.trim().length > 0 ||
-    monogramUrlInput.trim().length > 0;
+    monogramUrlInput.trim().length > 0 ||
+    musicUrlInput.trim().length > 0;
 
   const syncValidationBanner = (
     nextColorErrors: Partial<Record<ColorOverrideKey, string>>,
     nextBgError: string | null,
     nextMonogramError: string | null = monogramUrlError,
+    nextMusicError: string | null = musicUrlError,
   ) => {
     const firstError =
       Object.values(nextColorErrors).find((msg) => Boolean(msg)) ??
       nextBgError ??
       nextMonogramError ??
+      nextMusicError ??
       null;
     onThemeValidationIssue(firstError);
   };
@@ -723,6 +755,10 @@ export function ThemeControlsPanel({
     setMonogramUrlError(null);
     setMonogramPreviewFailed(false);
     setFontUploadError(null);
+    setMusicUrlInput('');
+    setMusicTitleInput('');
+    setMusicUrlError(null);
+    setMusicPreviewFailed(false);
     onThemeValidationIssue(null);
     onUpdateTheme(
       {
@@ -730,6 +766,126 @@ export function ThemeControlsPanel({
         tokenOverrides: {},
       },
       { immediate: true },
+    );
+  };
+
+  const handleMusicUrlTextChange = (rawValue: string) => {
+    setMusicUrlInput(rawValue);
+    if (!canEdit) {
+      return;
+    }
+    const trimmed = rawValue.trim();
+    if (trimmed.length === 0) {
+      setMusicUrlError(null);
+      setMusicPreviewFailed(false);
+      syncValidationBanner(colorErrors, bgUrlError, monogramUrlError, null);
+      applyOverridePatch({
+        backgroundMusicUrl: undefined,
+        backgroundMusicTitle: undefined,
+        backgroundMusicAutoplay: undefined,
+      });
+      return;
+    }
+
+    const parsed = httpsUrlSchema.safeParse(trimmed);
+    if (!parsed.success) {
+      const msg = parsed.error.issues[0]?.message ?? 'Enter a valid https:// audio file URL.';
+      setMusicUrlError(msg);
+      syncValidationBanner(colorErrors, bgUrlError, monogramUrlError, msg);
+      return;
+    }
+
+    setMusicUrlError(null);
+    setMusicPreviewFailed(false);
+    syncValidationBanner(colorErrors, bgUrlError, monogramUrlError, null);
+    applyOverridePatch({
+      backgroundMusicUrl: parsed.data,
+      backgroundMusicTitle: musicTitleInput.trim() || undefined,
+    });
+  };
+
+  const handleMusicFileUpload = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file || !canEdit) {
+      return;
+    }
+    if (!workspaceId || !weddingId) {
+      setMusicUrlError('Workspace context is unavailable for file uploads.');
+      return;
+    }
+
+    setIsUploadingMusic(true);
+    setMusicUrlError(null);
+    try {
+      const uploaded = await uploadWeddingDesignAsset(
+        {
+          workspaceId,
+          weddingId,
+          category: 'audio',
+          file,
+        },
+        client,
+      );
+      const nextTitle = musicTitleInput.trim() || deriveAudioDisplayTitle(file.name);
+      setMusicUrlInput(uploaded.publicUrl);
+      setMusicTitleInput(nextTitle);
+      setMusicPreviewFailed(false);
+      syncValidationBanner(colorErrors, bgUrlError, monogramUrlError, null);
+      applyOverridePatch(
+        {
+          backgroundMusicUrl: uploaded.publicUrl,
+          backgroundMusicTitle: nextTitle,
+        },
+        true,
+      );
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error ? err.message : 'Unable to upload background music track.';
+      setMusicUrlError(message);
+    } finally {
+      setIsUploadingMusic(false);
+    }
+  };
+
+  const handleMusicTitleChange = (rawValue: string) => {
+    setMusicTitleInput(rawValue);
+    if (!canEdit || !overrides.backgroundMusicUrl) {
+      return;
+    }
+    applyOverridePatch({
+      backgroundMusicTitle: rawValue.trim() || undefined,
+    });
+  };
+
+  const handleMusicAutoplayToggle = (autoplayEnabled: boolean) => {
+    if (!canEdit || !overrides.backgroundMusicUrl) {
+      return;
+    }
+    applyOverridePatch(
+      {
+        backgroundMusicAutoplay: autoplayEnabled ? undefined : false,
+      },
+      true,
+    );
+  };
+
+  const handleRemoveMusic = () => {
+    if (!canEdit) {
+      return;
+    }
+    setMusicUrlInput('');
+    setMusicTitleInput('');
+    setMusicUrlError(null);
+    setMusicPreviewFailed(false);
+    syncValidationBanner(colorErrors, bgUrlError, monogramUrlError, null);
+    applyOverridePatch(
+      {
+        backgroundMusicUrl: undefined,
+        backgroundMusicTitle: undefined,
+        backgroundMusicAutoplay: undefined,
+      },
+      true,
     );
   };
 
@@ -1676,6 +1832,143 @@ export function ThemeControlsPanel({
                   This monogram URL could not be loaded. External hosts are blocked by browser
                   Content-Security-Policy. Download the file and use{' '}
                   <strong>Upload monogram</strong> instead.
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      </div>
+
+      {/* 7. Background Music (Optional) */}
+      <div className="space-y-3 border-t pt-4">
+        <div>
+          <h3 className="text-sm font-semibold">7. Background Music (Optional)</h3>
+          <p className="text-muted-foreground text-xs">
+            Play an optional soundtrack when guests open the invitation. Guests can pause or resume
+            anytime via a subtle floating button.
+          </p>
+        </div>
+
+        <div className="bg-muted/20 space-y-3 rounded-lg border p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="flex items-center gap-1.5 text-xs font-medium">
+              <Music className="size-3.5" aria-hidden="true" />
+              Audio Track
+            </span>
+            <div className="flex items-center gap-1.5">
+              <input
+                ref={musicFileInputRef}
+                type="file"
+                accept=".mp3,.m4a,.ogg,.wav,.webm,.aac,audio/*"
+                className="hidden"
+                data-testid="theme-music-file-input"
+                onChange={(e) => {
+                  void handleMusicFileUpload(e);
+                }}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={!canEdit || isUploadingMusic || !workspaceId || !weddingId}
+                data-testid="theme-upload-music-button"
+                onClick={() => musicFileInputRef.current?.click()}
+              >
+                {isUploadingMusic ? (
+                  <Loader2 className="mr-1.5 size-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Upload className="mr-1.5 size-3.5" aria-hidden="true" />
+                )}
+                {isUploadingMusic ? 'Uploading...' : 'Upload audio'}
+              </Button>
+              {overrides.backgroundMusicUrl ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={!canEdit}
+                  className="text-destructive h-8 px-2"
+                  aria-label="Remove background music"
+                  data-testid="theme-remove-music-button"
+                  onClick={handleRemoveMusic}
+                >
+                  <Trash2 className="size-3.5" aria-hidden="true" />
+                </Button>
+              ) : null}
+            </div>
+          </div>
+
+          <p className="text-muted-foreground text-[11px]">
+            Supports MP3, M4A, OGG, WAV, WebM, or AAC files up to 20 MB.
+          </p>
+
+          <div className="space-y-1">
+            <Label htmlFor="theme-music-url-input" className="text-xs">
+              Or paste a direct hosted audio URL (https://*.supabase.co/…)
+            </Label>
+            <Input
+              id="theme-music-url-input"
+              type="url"
+              placeholder="https://…supabase.co/storage/v1/object/public/wedding-assets/…"
+              disabled={!canEdit}
+              value={musicUrlInput}
+              data-testid="theme-music-url-input"
+              aria-invalid={Boolean(musicUrlError)}
+              onChange={(e) => handleMusicUrlTextChange(e.target.value)}
+              className="h-8 text-xs"
+            />
+            <FormFieldError id="theme-music-url-error" message={musicUrlError ?? undefined} />
+          </div>
+
+          <div className="space-y-1">
+            <Label htmlFor="theme-music-title-input" className="text-xs">
+              Track title (optional)
+            </Label>
+            <Input
+              id="theme-music-title-input"
+              type="text"
+              maxLength={80}
+              placeholder="e.g. Canon in D — Acoustic Piano"
+              disabled={!canEdit}
+              value={musicTitleInput}
+              data-testid="theme-music-title-input"
+              onChange={(e) => handleMusicTitleChange(e.target.value)}
+              className="h-8 text-xs"
+            />
+          </div>
+
+          {overrides.backgroundMusicUrl ? (
+            <div className="space-y-2.5 pt-1">
+              <label className="flex cursor-pointer items-center gap-2 text-xs">
+                <input
+                  type="checkbox"
+                  checked={overrides.backgroundMusicAutoplay ?? true}
+                  disabled={!canEdit}
+                  data-testid="theme-music-autoplay-checkbox"
+                  onChange={(e) => handleMusicAutoplayToggle(e.target.checked)}
+                  className="accent-primary h-4 w-4 rounded border"
+                />
+                <span>Start music when guest opens the invitation</span>
+              </label>
+
+              <audio
+                controls
+                preload="metadata"
+                src={overrides.backgroundMusicUrl}
+                data-testid="theme-music-preview-audio"
+                onLoadedMetadata={() => setMusicPreviewFailed(false)}
+                onError={() => setMusicPreviewFailed(true)}
+                className="w-full"
+              />
+
+              {musicPreviewFailed ? (
+                <p
+                  role="alert"
+                  className="border-destructive/40 bg-destructive/10 text-destructive rounded-md border px-2.5 py-2 text-xs"
+                >
+                  This audio URL could not be loaded. External hosts may be blocked by browser
+                  Content-Security-Policy. Download the audio file and use{' '}
+                  <strong>Upload audio</strong> instead.
                 </p>
               ) : null}
             </div>

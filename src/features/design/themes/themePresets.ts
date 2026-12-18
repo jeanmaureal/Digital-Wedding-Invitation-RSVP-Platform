@@ -295,6 +295,9 @@ export interface ResolvedInvitationTheme {
   readonly monogramOrder: MonogramOrder;
   readonly monogramPreset: MonogramPresetId | null;
   readonly monogramImageUrl: string | null;
+  readonly backgroundMusicUrl: string | null;
+  readonly backgroundMusicTitle: string | null;
+  readonly backgroundMusicAutoplay: boolean;
   readonly cssVariables: CSSProperties;
 }
 
@@ -519,6 +522,9 @@ export function resolveInvitationTheme(config: WeddingThemeConfig): ResolvedInvi
   const monogramOrder: MonogramOrder = overrides.monogramOrder ?? DEFAULT_MONOGRAM_ORDER;
   const monogramPreset: MonogramPresetId | null = overrides.monogramPreset ?? null;
   const monogramImageUrl: string | null = overrides.monogramImageUrl ?? null;
+  const backgroundMusicUrl: string | null = overrides.backgroundMusicUrl ?? null;
+  const backgroundMusicTitle: string | null = overrides.backgroundMusicTitle?.trim() || null;
+  const backgroundMusicAutoplay: boolean = overrides.backgroundMusicAutoplay ?? true;
 
   const radiusCss =
     cornerStyle === 'sharp' ? '0.25rem' : cornerStyle === 'arch' ? '1.5rem' : '0.875rem';
@@ -567,6 +573,9 @@ export function resolveInvitationTheme(config: WeddingThemeConfig): ResolvedInvi
     monogramOrder,
     monogramPreset,
     monogramImageUrl,
+    backgroundMusicUrl,
+    backgroundMusicTitle,
+    backgroundMusicAutoplay,
     cssVariables,
   };
 }

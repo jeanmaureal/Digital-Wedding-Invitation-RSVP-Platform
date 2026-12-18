@@ -387,4 +387,100 @@ describe('Royal Botanical Envelope Theme (<InvitationRenderer />)', () => {
     );
     expect(featured).toHaveTextContent('2 photos');
   });
+
+  it('plays optional background music when tapping open the envelope and keeps the toggle across views in page mode', async () => {
+    vi.useFakeTimers();
+    const playSpy = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    const pauseSpy = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+
+    try {
+      const baseDoc = buildRoyalBotanicalDoc();
+      const docWithMusic = {
+        ...baseDoc,
+        theme: {
+          ...baseDoc.theme,
+          tokenOverrides: {
+            ...baseDoc.theme.tokenOverrides,
+            backgroundMusicUrl:
+              'https://example.supabase.co/storage/v1/object/public/wedding-assets/w1/wed1/audio/canon.mp3',
+            backgroundMusicTitle: 'Canon in D Piano',
+            backgroundMusicAutoplay: true,
+          },
+        },
+      };
+
+      const { unmount } = render(
+        <InvitationRenderer document={docWithMusic} viewportMode="desktop" backdropMode="page" />,
+      );
+
+      const toggleButton = screen.getByTestId('invitation-music-toggle');
+      expect(toggleButton).toHaveTextContent('Canon in D Piano');
+      expect(toggleButton).toHaveAttribute('aria-pressed', 'false');
+      expect(playSpy).not.toHaveBeenCalled();
+
+      // Click 1 starts opening envelope & synchronously triggers audio.play()
+      fireEvent.click(screen.getByTestId('royal-botanical-envelope-button'));
+      expect(playSpy).toHaveBeenCalledTimes(1);
+
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(screen.getByTestId('invitation-music-toggle')).toHaveAttribute('aria-pressed', 'true');
+
+      // Advance to open, click 2 to zoom into letter view — player stays mounted without restarting
+      act(() => {
+        vi.advanceTimersByTime(1200);
+      });
+      fireEvent.click(screen.getByTestId('royal-botanical-envelope-button'));
+      act(() => {
+        vi.advanceTimersByTime(800);
+      });
+
+      expect(screen.getByTestId('royal-botanical-letter-view')).toBeInTheDocument();
+      expect(screen.getByTestId('invitation-music-toggle')).toBeInTheDocument();
+      expect(playSpy).toHaveBeenCalledTimes(1);
+
+      // Pause then resume via floating toggle button
+      fireEvent.click(screen.getByTestId('invitation-music-toggle'));
+      expect(pauseSpy).toHaveBeenCalledTimes(1);
+      expect(screen.getByTestId('invitation-music-toggle')).toHaveAttribute(
+        'aria-pressed',
+        'false',
+      );
+
+      fireEvent.click(screen.getByTestId('invitation-music-toggle'));
+      expect(playSpy).toHaveBeenCalledTimes(2);
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(screen.getByTestId('invitation-music-toggle')).toHaveAttribute('aria-pressed', 'true');
+
+      unmount();
+    } finally {
+      playSpy.mockRestore();
+      pauseSpy.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not render the background music player in builder frame preview mode', () => {
+    const baseDoc = buildRoyalBotanicalDoc();
+    const docWithMusic = {
+      ...baseDoc,
+      theme: {
+        ...baseDoc.theme,
+        tokenOverrides: {
+          ...baseDoc.theme.tokenOverrides,
+          backgroundMusicUrl:
+            'https://example.supabase.co/storage/v1/object/public/wedding-assets/w1/wed1/audio/canon.mp3',
+          backgroundMusicTitle: 'Canon in D Piano',
+        },
+      },
+    };
+
+    render(
+      <InvitationRenderer document={docWithMusic} viewportMode="desktop" backdropMode="frame" />,
+    );
+    expect(screen.queryByTestId('invitation-music-toggle')).not.toBeInTheDocument();
+  });
 });
