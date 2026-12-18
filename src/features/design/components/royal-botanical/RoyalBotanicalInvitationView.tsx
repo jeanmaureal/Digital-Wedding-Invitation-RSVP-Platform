@@ -449,7 +449,7 @@ function RoyalOurStoryCard({
 }): JSX.Element {
   const visibleMilestones = content.milestones.filter(hasMilestoneContent);
   const allPhotos = visibleMilestones.flatMap((m) => m.images ?? []);
-  const featuredPhoto = allPhotos[0] ?? null;
+  const featuredPhoto = content.bannerImage ?? null;
   const totalPhotos = allPhotos.length;
   const showMoreButton =
     Boolean(onOpenFullStory) && (totalPhotos > 0 || visibleMilestones.length > 0);
@@ -893,11 +893,9 @@ function RoyalScheduleCard({
 
 function RoyalDressCodeCard({
   content,
-  onPrimaryAction,
   style,
 }: {
   readonly content: DressCodeSectionContent;
-  readonly onPrimaryAction?: (() => void) | undefined;
   readonly style: CSSProperties;
 }): JSX.Element {
   const swatches =
@@ -997,24 +995,6 @@ function RoyalDressCodeCard({
           </div>
         ))}
       </div>
-
-      {/* Butter-yellow Pearl CTA Button */}
-      {onPrimaryAction ? (
-        <div className="mt-8">
-          <button
-            type="button"
-            onClick={onPrimaryAction}
-            className="inline-flex cursor-pointer items-center gap-3 rounded-full border px-8 py-3 text-xs font-semibold tracking-[0.22em] uppercase text-[#2F3A26] shadow-xs transition-all hover:-translate-y-0.5 hover:brightness-98"
-            style={{
-              backgroundColor: '#EFE094',
-              borderColor: '#D4BE6A',
-            }}
-          >
-            <span className="rb-pearl rb-pearl-xs" aria-hidden="true" />
-            <span>RESPOND TO INVITATION</span>
-          </button>
-        </div>
-      ) : null}
     </section>
   );
 }
@@ -1147,12 +1127,7 @@ export function RoyalBotanicalInvitationView({
         break;
       case 'dress_code':
         renderedBlocks.push(
-          <RoyalDressCodeCard
-            key={current.id}
-            content={current.content}
-            onPrimaryAction={onPrimaryRsvpAction}
-            style={sectionStyle}
-          />,
+          <RoyalDressCodeCard key={current.id} content={current.content} style={sectionStyle} />,
         );
         break;
       case 'faq_notes':

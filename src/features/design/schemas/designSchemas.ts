@@ -384,11 +384,18 @@ export type StoryMilestone = z.output<typeof storyMilestoneSchema>;
 export const storyFeaturedPhotoAlignmentSchema = z.enum(['left', 'center', 'right']);
 export type StoryFeaturedPhotoAlignment = z.output<typeof storyFeaturedPhotoAlignmentSchema>;
 
+export const storyBannerImageSchema = z.strictObject({
+  url: httpsUrlSchema,
+  alt: safeOptionalLineString(120, 'Banner photo caption'),
+});
+export type StoryBannerImage = z.output<typeof storyBannerImageSchema>;
+
 export const ourStorySectionContentSchema = z.strictObject({
   heading: safeLineString(1, 80, 'Story heading'),
   leadQuote: safeOptionalLineString(240, 'Lead quote'),
   narrative: safeMultilineString(0, 1500, 'Story narrative'),
   featuredPhotoAlignment: storyFeaturedPhotoAlignmentSchema.optional(),
+  bannerImage: storyBannerImageSchema.optional(),
   milestones: z.array(storyMilestoneSchema).max(24),
   style: sectionStyleOverridesSchema.optional(),
 });

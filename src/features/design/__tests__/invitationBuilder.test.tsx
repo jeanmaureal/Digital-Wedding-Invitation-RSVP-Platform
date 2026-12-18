@@ -547,7 +547,15 @@ describe('WeddingInvitationBuilder — Live Preview, Editors, Tokens, Reordering
       expect(screen.getByTestId('story-milestone-0-image-1')).toBeInTheDocument();
     });
 
-    // Main invitation shows single featured image + "Read Full Story & View All 2 Photos" button
+    // Milestone photos alone do NOT auto-appear as the Our Story banner
+    expect(screen.queryByTestId('our-story-featured-image')).not.toBeInTheDocument();
+
+    // Upload dedicated Our Story banner -> appears in the main invitation preview
+    const bannerPhoto = new File([new Uint8Array([7, 8, 9])], 'banner.jpg', {
+      type: 'image/jpeg',
+    });
+    await user.upload(screen.getByTestId('story-banner-upload-input'), bannerPhoto);
+    expect(await screen.findByTestId('story-banner-preview')).toBeInTheDocument();
     expect(screen.getByTestId('our-story-featured-image')).toBeInTheDocument();
 
     await user.selectOptions(screen.getByTestId('story-milestone-0-img-span-0'), 'wide');

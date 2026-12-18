@@ -258,7 +258,8 @@ describe('Invitation Design System, Zod Validation & <InvitationRenderer /> (P3-
           headingFontPair: 'handwritten_script',
           bodyFontPair: 'humanist_sans',
           customFontName: 'Bespoke Script',
-          customFontUrl: 'https://example.supabase.co/storage/v1/object/public/wedding-assets/font.ttf',
+          customFontUrl:
+            'https://example.supabase.co/storage/v1/object/public/wedding-assets/font.ttf',
           customFontTarget: 'both',
           backgroundImageUrl:
             'https://example.supabase.co/storage/v1/object/public/wedding-assets/bg.jpg',
@@ -273,6 +274,10 @@ describe('Invitation Design System, Zod Validation & <InvitationRenderer /> (P3-
               heading: 'Our Story',
               leadQuote: '',
               narrative: '',
+              bannerImage: {
+                url: 'https://example.supabase.co/storage/v1/object/public/wedding-assets/story-banner.jpg',
+                alt: 'Couple banner',
+              },
               milestones: [
                 {
                   periodLabel: 'First Trip',
@@ -327,12 +332,19 @@ describe('Invitation Design System, Zod Validation & <InvitationRenderer /> (P3-
       '40',
     );
 
-    // Our Story: main invitation features ONLY ONE image + "Read Full Story & Photos" button
-    expect(screen.getByTestId('our-story-featured-image')).toBeInTheDocument();
+    // Our Story: main invitation renders ONLY the dedicated bannerImage + "Read Full Story & Photos" button
+    const featuredBanner = screen.getByTestId('our-story-featured-image');
+    expect(featuredBanner).toBeInTheDocument();
+    expect(within(featuredBanner).getByRole('img', { name: 'Couple banner' })).toHaveAttribute(
+      'src',
+      'https://example.supabase.co/storage/v1/object/public/wedding-assets/story-banner.jpg',
+    );
     expect(screen.queryByTestId('milestone-image-grid')).not.toBeInTheDocument();
     expect(screen.getByTestId('invitation-story-milestone-0')).toBeInTheDocument();
     expect(screen.queryByTestId('invitation-story-milestone-1')).not.toBeInTheDocument();
-    expect(screen.getByTestId('invitation-story-milestone-label-0')).toHaveTextContent('First Trip');
+    expect(screen.getByTestId('invitation-story-milestone-label-0')).toHaveTextContent(
+      'First Trip',
+    );
     expect(screen.getByTestId('invitation-story-milestone-date-0')).toHaveTextContent(
       'June 14, 2022',
     );

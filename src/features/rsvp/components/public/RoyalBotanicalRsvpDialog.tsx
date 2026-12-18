@@ -793,7 +793,7 @@ export function RoyalBotanicalRsvpDialog({
                 htmlFor="rb-rsvp-wishes"
                 className="block text-[10px] font-semibold tracking-[0.16em] uppercase text-[#3E4C30]"
               >
-                WISHES FOR {coupleUpper} (OPTIONAL)
+                NOTES FOR {coupleUpper} (OPTIONAL)
               </label>
               <textarea
                 id="rb-rsvp-wishes"
@@ -802,7 +802,7 @@ export function RoyalBotanicalRsvpDialog({
                 maxLength={500}
                 value={wishesNote}
                 onChange={(event) => setWishesNote(event.target.value)}
-                placeholder="Leave a blessing or song request…"
+                placeholder="Leave a message or song request…"
                 className="w-full resize-y rounded-xl border border-[#E0D6B8] bg-[#F5F0E0] px-4 py-3 text-sm text-[#2F3A26] placeholder:text-[#969D8B] focus:border-[#C2A65A] focus:outline-none focus:ring-2 focus:ring-[#C2A65A]/30"
               />
             </div>

@@ -23,6 +23,7 @@ import { uploadWeddingDesignAsset } from '@/features/design/api/designAssetsApi'
 import {
   type OurStorySectionContent,
   ourStorySectionContentSchema,
+  type StoryBannerImage,
   type StoryMilestoneImage,
   type StoryMilestoneImageLayout,
   type StoryMilestoneImageTileSpan,
@@ -72,6 +73,9 @@ export function OurStorySectionEditor({
       leadQuote: content.leadQuote,
       narrative: content.narrative,
       featuredPhotoAlignment: content.featuredPhotoAlignment,
+      bannerImage: content.bannerImage
+        ? { url: content.bannerImage.url, alt: content.bannerImage.alt }
+        : undefined,
       milestones: content.milestones.map((m) => ({
         periodLabel: m.periodLabel,
         dateLabel: m.dateLabel ?? '',
@@ -93,7 +97,10 @@ export function OurStorySectionEditor({
     name: 'milestones',
   });
 
+  const watchedBannerImage = useWatch({ control, name: 'bannerImage' });
   const watchedMilestones = useWatch({ control, name: 'milestones' });
+  const [isUploadingBanner, setIsUploadingBanner] = useState(false);
+  const [bannerUploadError, setBannerUploadError] = useState<string | null>(null);
   const [uploadingMilestoneIdx, setUploadingMilestoneIdx] = useState<number | null>(null);
   const [uploadErrors, setUploadErrors] = useState<Record<number, string>>({});
 
@@ -108,6 +115,14 @@ export function OurStorySectionEditor({
       ...(raw.featuredPhotoAlignment
         ? { featuredPhotoAlignment: raw.featuredPhotoAlignment }
         : { featuredPhotoAlignment: undefined }),
+      ...(raw.bannerImage?.url
+        ? {
+            bannerImage: {
+              url: raw.bannerImage.url,
+              alt: raw.bannerImage.alt ?? '',
+            },
+          }
+        : { bannerImage: undefined }),
       milestones: raw.milestones.map((m) => ({
         periodLabel: m.periodLabel ?? '',
         ...(m.dateLabel?.trim() ? { dateLabel: m.dateLabel.trim() } : {}),
@@ -135,6 +150,65 @@ export function OurStorySectionEditor({
         parsed.error.issues[0]?.message ?? 'Please fix validation errors in Our Story.',
       );
     }
+  };
+
+  const handleBannerImageUpload = async (event: ChangeEvent<HTMLInputElement>) => {
+    const fileList = event.target.files;
+    const file = fileList?.[0];
+    event.target.value = '';
+    if (!file || !canEdit) {
+      return;
+    }
+
+    if (!workspaceId || !weddingId) {
+      setBannerUploadError('Workspace context is unavailable for image uploads.');
+      return;
+    }
+
+    setIsUploadingBanner(true);
+    setBannerUploadError(null);
+
+    try {
+      const uploaded = await uploadWeddingDesignAsset(
+        {
+          workspaceId,
+          weddingId,
+          category: 'milestones',
+          file,
+        },
+        client,
+      );
+      const currentAlt = getValues('bannerImage')?.alt ?? '';
+      const nextBanner: StoryBannerImage = {
+        url: uploaded.publicUrl,
+        alt: currentAlt,
+      };
+      setValue('bannerImage', nextBanner, { shouldDirty: true });
+      void trigger('bannerImage');
+      emitCurrentDraft();
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Unable to upload banner photo.';
+      setBannerUploadError(message);
+    } finally {
+      setIsUploadingBanner(false);
+    }
+  };
+
+  const handleChangeBannerCaption = (alt: string) => {
+    const currentBanner = getValues('bannerImage');
+    if (!currentBanner?.url) {
+      return;
+    }
+    setValue('bannerImage', { url: currentBanner.url, alt }, { shouldDirty: true });
+    void trigger('bannerImage');
+    emitCurrentDraft();
+  };
+
+  const handleRemoveBannerImage = () => {
+    setBannerUploadError(null);
+    setValue('bannerImage', undefined, { shouldDirty: true });
+    void trigger('bannerImage');
+    emitCurrentDraft();
   };
 
   const updateMilestoneImages = (
@@ -242,11 +316,7 @@ export function OurStorySectionEditor({
     updateMilestoneImages(milestoneIndex, current, 'custom_mosaic');
   };
 
-  const handleChangeImageCaption = (
-    milestoneIndex: number,
-    imageIndex: number,
-    alt: string,
-  ) => {
+  const handleChangeImageCaption = (milestoneIndex: number, imageIndex: number, alt: string) => {
     const current = [...(getValues(`milestones.${milestoneIndex}.images`) ?? [])];
     const target = current[imageIndex];
     if (!target) {
@@ -288,6 +358,86 @@ export function OurStorySectionEditor({
         <FormFieldError message={errors.leadQuote?.message} />
       </div>
 
+      <div className="space-y-3 rounded-lg border p-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="flex items-center gap-1.5 text-sm font-medium">
+              <ImageIcon className="text-muted-foreground size-3.5" aria-hidden="true" />
+              <span>Banner photo (optional)</span>
+            </p>
+            <p className="text-muted-foreground text-xs">
+              Shown in the Our Story section instead of pulling the first photo from your first
+              milestone.
+            </p>
+          </div>
+
+          <label
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+              !canEdit || isUploadingBanner
+                ? 'pointer-events-none opacity-50'
+                : 'bg-background hover:bg-accent'
+            }`}
+          >
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+              disabled={!canEdit || isUploadingBanner}
+              data-testid="story-banner-upload-input"
+              onChange={(e) => void handleBannerImageUpload(e)}
+              className="sr-only"
+            />
+            {isUploadingBanner ? (
+              <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <Upload className="size-3.5" aria-hidden="true" />
+            )}
+            {watchedBannerImage?.url ? 'Replace photo' : 'Upload banner'}
+          </label>
+        </div>
+
+        <FormFieldError message={bannerUploadError ?? undefined} />
+
+        {watchedBannerImage?.url ? (
+          <div className="bg-background space-y-2 rounded-md border p-2.5">
+            <div className="relative aspect-[16/10] overflow-hidden rounded border">
+              <img
+                data-testid="story-banner-preview"
+                src={watchedBannerImage.url}
+                alt={watchedBannerImage.alt || 'Our Story banner preview'}
+                className="h-full w-full object-cover"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Input
+                placeholder="Banner caption (optional)"
+                maxLength={120}
+                disabled={!canEdit}
+                value={watchedBannerImage.alt ?? ''}
+                data-testid="story-banner-caption-input"
+                onChange={(e) => {
+                  e.stopPropagation();
+                  handleChangeBannerCaption(e.target.value);
+                }}
+                className="h-8 flex-1 text-xs"
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={!canEdit}
+                className="text-destructive h-8 px-2.5 text-xs"
+                data-testid="story-banner-remove-button"
+                onClick={handleRemoveBannerImage}
+              >
+                <Trash2 className="size-3.5" aria-hidden="true" />
+                Remove
+              </Button>
+            </div>
+          </div>
+        ) : null}
+      </div>
+
       <div className="space-y-1.5">
         <Label htmlFor="story-photo-alignment">Featured photo alignment</Label>
         <NativeSelect
@@ -326,9 +476,8 @@ export function OurStorySectionEditor({
           <div>
             <p className="text-sm font-medium">Story milestones ({fields.length}/24)</p>
             <p className="text-muted-foreground text-xs">
-              Reorder chapters anytime. Empty fields auto-hide. The main invitation features your
-              first photo, and guests can open the dedicated Story &amp; Photos page to see them
-              all.
+              Reorder chapters anytime. Empty fields auto-hide. Milestone photos appear inside the
+              dedicated Story &amp; Photos gallery.
             </p>
           </div>
           <Button
@@ -560,9 +709,7 @@ export function OurStorySectionEditor({
                           disabled={!canEdit}
                           value={img.alt ?? ''}
                           data-testid={`story-milestone-${index}-img-caption-${imgIdx}`}
-                          onChange={(e) =>
-                            handleChangeImageCaption(index, imgIdx, e.target.value)
-                          }
+                          onChange={(e) => handleChangeImageCaption(index, imgIdx, e.target.value)}
                           className="h-7 text-xs"
                         />
 

@@ -27,15 +27,16 @@ export function OurStorySection({
 
   const visibleMilestones = content.milestones.filter(hasMilestoneContent);
 
-  // Feature only ONE image in the main invitation section; all remaining photos live on the dedicated story page.
+  // Render only the dedicated story bannerImage in the main invitation; milestone photos live on the dedicated story page.
   const allPhotos = visibleMilestones.flatMap((m) => m.images ?? []);
-  const featuredPhoto = allPhotos[0] ?? null;
+  const featuredPhoto = content.bannerImage ?? null;
   const totalPhotos = allPhotos.length;
 
   const showMoreButton =
     Boolean(onOpenFullStory) && (totalPhotos > 1 || visibleMilestones.length > 0);
   const photoAlignment = content.featuredPhotoAlignment ?? 'center';
-  const isSideAligned = Boolean(featuredPhoto) && (photoAlignment === 'left' || photoAlignment === 'right');
+  const isSideAligned =
+    Boolean(featuredPhoto) && (photoAlignment === 'left' || photoAlignment === 'right');
 
   const featuredPhotoNode = featuredPhoto ? (
     <figure
@@ -185,7 +186,9 @@ export function OurStorySection({
             className="mx-auto max-w-xl text-lg italic"
             style={{ fontFamily: 'var(--inv-font-heading)', color: 'var(--inv-accent)' }}
           >
-            &ldquo;<RichMarkdownText text={content.leadQuote} />&rdquo;
+            &ldquo;
+            <RichMarkdownText text={content.leadQuote} />
+            &rdquo;
           </blockquote>
         ) : null}
 

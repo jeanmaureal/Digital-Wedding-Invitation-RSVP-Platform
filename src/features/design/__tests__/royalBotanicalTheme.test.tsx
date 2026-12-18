@@ -312,4 +312,79 @@ describe('Royal Botanical Envelope Theme (<InvitationRenderer />)', () => {
     expect(screen.getByRole('img', { name: 'Reception pavilion' })).toBeInTheDocument();
     expect(screen.getByTestId('venue-photo-item-2')).toBeInTheDocument();
   });
+
+  it('renders only the dedicated Our Story bannerImage rather than pulling the first milestone photo', () => {
+    const baseDoc = buildRoyalBotanicalDoc();
+    const docWithMilestoneOnly = {
+      ...baseDoc,
+      sections: baseDoc.sections.map((section) =>
+        section.sectionType === 'our_story'
+          ? {
+              ...section,
+              content: {
+                ...section.content,
+                featuredPhotoAlignment: 'center' as const,
+                milestones: section.content.milestones.map((m, idx) =>
+                  idx === 0
+                    ? {
+                        ...m,
+                        images: [
+                          {
+                            id: 'ms-1',
+                            url: 'https://example.supabase.co/storage/v1/object/public/wedding-assets/milestone-1.jpg',
+                            alt: 'Milestone photo',
+                          },
+                          {
+                            id: 'ms-2',
+                            url: 'https://example.supabase.co/storage/v1/object/public/wedding-assets/milestone-2.jpg',
+                            alt: 'Milestone photo 2',
+                          },
+                        ],
+                      }
+                    : m,
+                ),
+              },
+            }
+          : section,
+      ),
+    };
+
+    const { unmount } = render(
+      <InvitationRenderer
+        document={docWithMilestoneOnly}
+        viewportMode="desktop"
+        backdropMode="frame"
+      />,
+    );
+    expect(screen.queryByTestId('our-story-featured-image')).not.toBeInTheDocument();
+    unmount();
+
+    const docWithBanner = {
+      ...docWithMilestoneOnly,
+      sections: docWithMilestoneOnly.sections.map((section) =>
+        section.sectionType === 'our_story'
+          ? {
+              ...section,
+              content: {
+                ...section.content,
+                bannerImage: {
+                  url: 'https://example.supabase.co/storage/v1/object/public/wedding-assets/dedicated-banner.jpg',
+                  alt: 'Dedicated couple banner',
+                },
+              },
+            }
+          : section,
+      ),
+    };
+
+    render(
+      <InvitationRenderer document={docWithBanner} viewportMode="desktop" backdropMode="frame" />,
+    );
+    const featured = screen.getByTestId('our-story-featured-image');
+    expect(within(featured).getByRole('img', { name: 'Dedicated couple banner' })).toHaveAttribute(
+      'src',
+      'https://example.supabase.co/storage/v1/object/public/wedding-assets/dedicated-banner.jpg',
+    );
+    expect(featured).toHaveTextContent('2 photos');
+  });
 });
