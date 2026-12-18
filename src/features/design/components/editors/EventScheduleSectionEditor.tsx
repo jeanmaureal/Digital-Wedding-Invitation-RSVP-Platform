@@ -106,7 +106,7 @@ export function EventScheduleSectionEditor({
       <div className="space-y-3 border-t pt-4">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <p className="text-sm font-medium">Schedule moments ({fields.length}/8)</p>
+            <p className="text-sm font-medium">Schedule moments ({fields.length})</p>
             <p className="text-muted-foreground text-xs">
               At least 1 event item is required in the schedule.
             </p>
@@ -115,7 +115,7 @@ export function EventScheduleSectionEditor({
             type="button"
             variant="outline"
             size="sm"
-            disabled={!canEdit || fields.length >= 8}
+            disabled={!canEdit}
             data-testid="schedule-add-item-button"
             onClick={() => {
               append({

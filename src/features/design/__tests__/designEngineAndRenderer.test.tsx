@@ -728,4 +728,50 @@ describe('Invitation Design System, Zod Validation & <InvitationRenderer /> (P3-
       anchorClickSpy.mockRestore();
     }
   });
+
+  it('allows more than 8 event schedule items while still rejecting an empty schedule array', () => {
+    const baseDoc = createStarterInvitationDocument({
+      presetId: 'editorial_ivory',
+      wedding: {
+        title: 'Elena & Mateo',
+        partnerOneName: 'Elena',
+        partnerTwoName: 'Mateo',
+        slug: 'elena-mateo',
+        eventDate: '2027-06-19',
+        venueName: 'Zoom Livestream',
+        venueLocation: 'Online',
+        timezone: 'Asia/Manila',
+        rsvpDeadline: null,
+        isRsvpOpen: false,
+      },
+    });
+
+    const twelveEvents = Array.from({ length: 12 }, (_, idx) => ({
+      timeLabel: `${idx + 1}:00 PM`,
+      title: `Program Moment ${idx + 1}`,
+      venueName: '',
+      address: '',
+      notes: '',
+    }));
+
+    expect(
+      parseInvitationDocument({
+        ...baseDoc,
+        sections: baseDoc.sections.map((s) =>
+          s.sectionType === 'event_schedule'
+            ? { ...s, content: { ...s.content, items: twelveEvents } }
+            : s,
+        ),
+      }).ok,
+    ).toBe(true);
+
+    expect(
+      parseInvitationDocument({
+        ...baseDoc,
+        sections: baseDoc.sections.map((s) =>
+          s.sectionType === 'event_schedule' ? { ...s, content: { ...s.content, items: [] } } : s,
+        ),
+      }).ok,
+    ).toBe(false);
+  });
 });

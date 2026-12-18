@@ -427,7 +427,7 @@ export const scheduleEventItemSchema = z.strictObject({
 export const eventScheduleSectionContentSchema = z.strictObject({
   heading: safeLineString(1, 80, 'Schedule heading'),
   timezoneNote: safeOptionalLineString(120, 'Timezone note'),
-  items: z.array(scheduleEventItemSchema).min(1).max(8),
+  items: z.array(scheduleEventItemSchema).min(1),
   style: sectionStyleOverridesSchema.optional(),
 });
 export type EventScheduleSectionContent = z.output<typeof eventScheduleSectionContentSchema>;
