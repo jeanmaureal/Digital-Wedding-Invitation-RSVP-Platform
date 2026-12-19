@@ -33,6 +33,7 @@ export const WEDDING_SECTION_TYPE_VALUES = [
   'dress_code',
   'faq_notes',
   'gift_registry',
+  'couple_note',
   'rsvp_banner',
 ] as const;
 
@@ -523,6 +524,18 @@ export const giftRegistrySectionContentSchema = z.strictObject({
 });
 export type GiftRegistrySectionContent = z.output<typeof giftRegistrySectionContentSchema>;
 
+export const coupleNoteSectionContentSchema = z.strictObject({
+  eyebrow: safeOptionalLineString(80, 'Note eyebrow'),
+  heading: safeLineString(1, 100, 'Note heading'),
+  salutation: safeOptionalLineString(120, 'Salutation'),
+  message: safeMultilineString(1, 2000, 'Couple message'),
+  closing: safeOptionalLineString(80, 'Closing line'),
+  signature: safeOptionalLineString(100, 'Signature'),
+  alignment: z.enum(['center', 'left']).optional(),
+  style: sectionStyleOverridesSchema.optional(),
+});
+export type CoupleNoteSectionContent = z.output<typeof coupleNoteSectionContentSchema>;
+
 export const rsvpBannerSectionContentSchema = z.strictObject({
   heading: safeLineString(1, 80, 'RSVP heading'),
   message: safeMultilineString(1, 400, 'RSVP message'),
@@ -581,6 +594,11 @@ export const invitationSectionSchema = z.discriminatedUnion('sectionType', [
   }),
   z.strictObject({
     ...baseSectionFields,
+    sectionType: z.literal('couple_note'),
+    content: coupleNoteSectionContentSchema,
+  }),
+  z.strictObject({
+    ...baseSectionFields,
     sectionType: z.literal('rsvp_banner'),
     content: rsvpBannerSectionContentSchema,
   }),
@@ -596,6 +614,7 @@ export type SectionContentByType = {
   readonly dress_code: DressCodeSectionContent;
   readonly faq_notes: FaqNotesSectionContent;
   readonly gift_registry: GiftRegistrySectionContent;
+  readonly couple_note: CoupleNoteSectionContent;
   readonly rsvp_banner: RsvpBannerSectionContent;
 };
 

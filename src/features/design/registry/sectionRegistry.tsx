@@ -1,4 +1,5 @@
 import type { JSX } from 'react';
+import { CoupleNoteSection } from '@/features/design/components/sections/CoupleNoteSection';
 import { DressCodeSection } from '@/features/design/components/sections/DressCodeSection';
 import { EventScheduleSection } from '@/features/design/components/sections/EventScheduleSection';
 import { FaqNotesSection } from '@/features/design/components/sections/FaqNotesSection';
@@ -8,6 +9,7 @@ import { OurStorySection } from '@/features/design/components/sections/OurStoryS
 import { RsvpBannerSection } from '@/features/design/components/sections/RsvpBannerSection';
 import { VenueTravelSection } from '@/features/design/components/sections/VenueTravelSection';
 import {
+  coupleNoteSectionContentSchema,
   DESIGN_SCHEMA_VERSION,
   dressCodeSectionContentSchema,
   eventScheduleSectionContentSchema,
@@ -191,6 +193,23 @@ export const SECTION_REGISTRY: {
       returnToTopLabel: 'Return to the Invitation',
     }),
   },
+  couple_note: {
+    type: 'couple_note',
+    label: 'Notes from the Couple',
+    description:
+      'Personal letter or heartfelt note from the couple with optional salutation, signature, and Markdown formatting.',
+    schema: coupleNoteSectionContentSchema,
+    createStarterContent: (wedding) => ({
+      eyebrow: 'A Note from the Couple',
+      heading: 'With All Our Love',
+      salutation: 'Dearest Family and Friends,',
+      message:
+        'We are so grateful for the love, prayers, and joy you have brought into our lives. Whether you are celebrating with us in person or joining us from afar, having you witness this milestone means the world to us.',
+      closing: 'With love and gratitude,',
+      signature: `${wedding.partnerOneName} & ${wedding.partnerTwoName}`,
+      alignment: 'center',
+    }),
+  },
   rsvp_banner: {
     type: 'rsvp_banner',
     label: 'RSVP Call to Action',
@@ -267,6 +286,8 @@ export function renderRegisteredSection({
       return <FaqNotesSection content={section.content} ornamentStyle={ornamentStyle} />;
     case 'gift_registry':
       return <GiftRegistrySection content={section.content} ornamentStyle={ornamentStyle} />;
+    case 'couple_note':
+      return <CoupleNoteSection content={section.content} ornamentStyle={ornamentStyle} />;
     case 'rsvp_banner':
       return (
         <RsvpBannerSection
@@ -352,9 +373,17 @@ export function createStarterInvitationDocument(params: {
         content: SECTION_REGISTRY.gift_registry.createStarterContent(wedding, dressCode),
       },
       {
+        id: 'starter-couple-note',
+        sectionType: 'couple_note',
+        sortOrder: 7,
+        isVisible: false,
+        schemaVersion: DESIGN_SCHEMA_VERSION,
+        content: SECTION_REGISTRY.couple_note.createStarterContent(wedding, dressCode),
+      },
+      {
         id: 'starter-rsvp-banner',
         sectionType: 'rsvp_banner',
-        sortOrder: 7,
+        sortOrder: 8,
         isVisible: true,
         schemaVersion: DESIGN_SCHEMA_VERSION,
         content: SECTION_REGISTRY.rsvp_banner.createStarterContent(wedding, dressCode),

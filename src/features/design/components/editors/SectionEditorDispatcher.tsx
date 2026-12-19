@@ -2,6 +2,7 @@ import { RotateCcw } from 'lucide-react';
 import { type JSX, useCallback, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { CoupleNoteSectionEditor } from '@/features/design/components/editors/CoupleNoteSectionEditor';
 import { DressCodeSectionEditor } from '@/features/design/components/editors/DressCodeSectionEditor';
 import { EventScheduleSectionEditor } from '@/features/design/components/editors/EventScheduleSectionEditor';
 import { FaqNotesSectionEditor } from '@/features/design/components/editors/FaqNotesSectionEditor';
@@ -104,6 +105,12 @@ export function SectionEditorDispatcher({
         nextSection = {
           ...section,
           content: SECTION_REGISTRY.gift_registry.createStarterContent(wedding, dressCode),
+        };
+        break;
+      case 'couple_note':
+        nextSection = {
+          ...section,
+          content: SECTION_REGISTRY.couple_note.createStarterContent(wedding, dressCode),
         };
         break;
       case 'rsvp_banner':
@@ -270,6 +277,18 @@ export function SectionEditorDispatcher({
           workspaceId={workspaceId}
           weddingId={weddingId}
           client={client}
+          onValidChange={(content) =>
+            onUpdateSection({ ...section, content: mergeContentPreservingStyle(content) })
+          }
+          onValidationIssue={handleValidationIssue}
+        />
+      ) : null}
+
+      {section.sectionType === 'couple_note' ? (
+        <CoupleNoteSectionEditor
+          key={editorKey}
+          content={section.content}
+          canEdit={canEdit}
           onValidChange={(content) =>
             onUpdateSection({ ...section, content: mergeContentPreservingStyle(content) })
           }

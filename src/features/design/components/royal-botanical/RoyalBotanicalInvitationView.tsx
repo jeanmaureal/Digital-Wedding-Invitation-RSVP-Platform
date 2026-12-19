@@ -3,6 +3,7 @@ import {
   Clock,
   Download,
   ExternalLink,
+  Heart,
   Images,
   Loader2,
   Mail,
@@ -31,6 +32,7 @@ import {
   downloadVirtualBackgroundImage,
 } from '@/features/design/components/sections/virtualBackgroundUtils';
 import type {
+  CoupleNoteSectionContent,
   DressCodeSectionContent,
   EventScheduleSectionContent,
   HeroSectionContent,
@@ -1139,6 +1141,94 @@ function RoyalDressCodeCard({
   );
 }
 
+function RoyalCoupleNoteCard({
+  content,
+  style,
+}: {
+  readonly content: CoupleNoteSectionContent;
+  readonly style: CSSProperties;
+}): JSX.Element {
+  const isLeftAligned = content.alignment === 'left';
+  const hasSignOff = Boolean(content.closing.trim() || content.signature.trim());
+
+  return (
+    <section
+      id="rb-section-couple_note"
+      data-testid="invitation-section-couple_note"
+      className="relative mx-auto w-full max-w-3xl scroll-mt-20 overflow-hidden rounded-[28px] border bg-[#FBF9F2] p-3 shadow-[0_14px_38px_-18px_rgba(47,58,38,0.14)] sm:p-5"
+      style={{ borderColor: '#E5DBC0', ...style }}
+    >
+      <div
+        className="rounded-[22px] border px-6 py-10 sm:px-12 sm:py-14"
+        style={{ borderColor: 'rgba(194, 166, 90, 0.45)' }}
+      >
+        <div className="space-y-3 text-center">
+          <div
+            className="mx-auto inline-flex size-12 items-center justify-center rounded-full border bg-[#F6F1E0] text-[#3E4C30]"
+            style={{
+              borderColor: '#CBB167',
+              boxShadow: 'inset 0 0 0 3px #FBF9F2',
+            }}
+          >
+            <Heart className="size-5" aria-hidden="true" />
+          </div>
+
+          {content.eyebrow ? (
+            <p className="text-[10px] font-semibold tracking-[0.26em] uppercase text-[#B5974B]">
+              {content.eyebrow}
+            </p>
+          ) : null}
+
+          <h2
+            className="text-2xl font-normal text-[#2F3A26] sm:text-3xl"
+            style={{ fontFamily: 'var(--inv-font-heading)' }}
+          >
+            {content.heading}
+          </h2>
+
+          <PearlTrio withLines />
+        </div>
+
+        <div
+          data-testid="couple-note-card"
+          className={`mx-auto mt-7 max-w-xl space-y-4 ${isLeftAligned ? 'text-left' : 'text-center'}`}
+        >
+          {content.salutation ? (
+            <p className="text-sm font-medium italic text-[#2F3A26] sm:text-base">
+              <RichMarkdownText text={content.salutation} />
+            </p>
+          ) : null}
+
+          <RichMarkdownText
+            text={content.message}
+            multiline
+            className="space-y-3 text-sm leading-relaxed text-[#5E6753] sm:text-[15px]"
+          />
+
+          {hasSignOff ? (
+            <div className="space-y-1 pt-3">
+              {content.closing ? (
+                <p className="text-xs tracking-wide text-[#69705E]">{content.closing}</p>
+              ) : null}
+              {content.signature ? (
+                <p
+                  className="text-2xl italic text-[#2F3A26] sm:text-3xl"
+                  style={{
+                    fontFamily:
+                      "'Snell Roundhand', 'Brush Script MT', 'Segoe Script', Garamond, Georgia, serif",
+                  }}
+                >
+                  {content.signature}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function RoyalBotanicalInvitationView({
   document: doc,
   resolvedTheme,
@@ -1196,6 +1286,8 @@ export function RoyalBotanicalInvitationView({
       navItems.push({ id: 'rb-section-event_schedule', label: 'SCHEDULE' });
     if (s.sectionType === 'dress_code')
       navItems.push({ id: 'rb-section-dress_code', label: 'ATTIRE' });
+    if (s.sectionType === 'couple_note')
+      navItems.push({ id: 'rb-section-couple_note', label: 'NOTE' });
   }
 
   const defaultMotions = resolveDefaultElementMotions(resolvedTheme.animationStyle);
@@ -1372,6 +1464,14 @@ export function RoyalBotanicalInvitationView({
                 ornamentStyle={resolvedTheme.ornamentStyle}
               />
             </div>,
+          ),
+        );
+        break;
+      case 'couple_note':
+        renderedBlocks.push(
+          wrapSection(
+            current,
+            <RoyalCoupleNoteCard content={current.content} style={sectionStyle} />,
           ),
         );
         break;

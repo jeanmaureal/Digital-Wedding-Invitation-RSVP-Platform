@@ -1133,6 +1133,7 @@ export type Database = {
         | "faq_notes"
         | "rsvp_banner"
         | "gift_registry"
+        | "couple_note"
       wedding_status: "draft" | "published" | "archived"
       wedding_theme_preset:
         | "editorial_ivory"
@@ -1286,6 +1287,7 @@ export const Constants = {
         "faq_notes",
         "rsvp_banner",
         "gift_registry",
+        "couple_note",
       ],
       wedding_status: ["draft", "published", "archived"],
       wedding_theme_preset: [
