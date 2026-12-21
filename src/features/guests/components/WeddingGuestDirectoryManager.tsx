@@ -46,8 +46,10 @@ import { IssuedInvitationQrCard } from '@/features/guests/components/IssuedInvit
 import { guestQueryKeys } from '@/features/guests/queryKeys';
 import {
   GUEST_SIDE_LABELS,
+  GUEST_SIDE_OPTIONS,
   type GuestMemberFormValues,
   type GuestRow,
+  type GuestSide,
   type HouseholdFormValues,
   type HouseholdWithDetails,
   type ImportedHouseholdPayload,
@@ -72,6 +74,8 @@ export interface WeddingGuestDirectoryManagerProps {
   readonly wedding: Tables<'weddings'>;
   readonly client?: TypedSupabaseClient | null;
 }
+
+type GuestSideFilter = 'all' | GuestSide;
 
 interface OneTimeQrState {
   readonly invitationId: string;
@@ -114,6 +118,7 @@ export function WeddingGuestDirectoryManager({
   const directoryKey = guestQueryKeys.directory(userId, workspaceId, wedding.id);
 
   const [searchTerm, setSearchTerm] = useState('');
+  const [sideFilter, setSideFilter] = useState<GuestSideFilter>('all');
   const deferredSearchTerm = useDeferredValue(searchTerm);
   const [showCreateHousehold, setShowCreateHousehold] = useState(false);
   const [showCsvImport, setShowCsvImport] = useState(false);
@@ -607,11 +612,14 @@ export function WeddingGuestDirectoryManager({
   const filteredHouseholds = useMemo((): readonly HouseholdWithDetails[] => {
     const all = directoryQuery.data?.households ?? [];
     const normalizedQuery = deferredSearchTerm.trim().toLowerCase();
-    if (!normalizedQuery) {
-      return all;
-    }
 
     return all.filter((entry) => {
+      if (sideFilter !== 'all' && !entry.guests.some((guest) => guest.side === sideFilter)) {
+        return false;
+      }
+      if (!normalizedQuery) {
+        return true;
+      }
       if (entry.group.display_name.toLowerCase().includes(normalizedQuery)) {
         return true;
       }
@@ -619,7 +627,7 @@ export function WeddingGuestDirectoryManager({
         `${guest.first_name} ${guest.last_name}`.toLowerCase().includes(normalizedQuery),
       );
     });
-  }, [directoryQuery.data?.households, deferredSearchTerm]);
+  }, [directoryQuery.data?.households, deferredSearchTerm, sideFilter]);
 
   if (directoryQuery.isPending) {
     return (
@@ -655,6 +663,7 @@ export function WeddingGuestDirectoryManager({
 
   const directory = directoryQuery.data;
   const referenceTimestampMs = directoryQuery.dataUpdatedAt;
+  const hasActiveFilters = sideFilter !== 'all' || searchTerm.trim() !== '';
 
   const handleExportDirectoryCsv = (): void => {
     const csv = buildGuestDirectoryCsv(directory, referenceTimestampMs);
@@ -867,63 +876,102 @@ export function WeddingGuestDirectoryManager({
       ) : null}
 
       {/* Action Toolbar */}
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div className="relative max-w-sm flex-1">
-          <Search
-            className="text-muted-foreground pointer-events-none absolute top-2.5 left-2.5 size-4"
-            aria-hidden="true"
-          />
-          <Input
-            type="search"
-            value={searchTerm}
-            onChange={(event) => setSearchTerm(event.target.value)}
-            placeholder="Filter households or guest names…"
-            aria-label="Filter households or guest names"
-            data-testid="guests-search-input"
-            className="pl-8"
-          />
+      <div className="space-y-3">
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div className="relative max-w-sm flex-1">
+            <Search
+              className="text-muted-foreground pointer-events-none absolute top-2.5 left-2.5 size-4"
+              aria-hidden="true"
+            />
+            <Input
+              type="search"
+              value={searchTerm}
+              onChange={(event) => setSearchTerm(event.target.value)}
+              placeholder="Filter households or guest names…"
+              aria-label="Filter households or guest names"
+              data-testid="guests-search-input"
+              className="pl-8"
+            />
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={directory.totalHouseholds === 0}
+              onClick={handleExportDirectoryCsv}
+              data-testid="export-guest-directory-csv-button"
+            >
+              <Download className="size-4" aria-hidden="true" />
+              Export Directory CSV
+            </Button>
+            {isWritable ? (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setShowCsvImport((prev) => !prev);
+                    setShowCreateHousehold(false);
+                  }}
+                  data-testid="toggle-csv-import-button"
+                >
+                  <FileSpreadsheet className="size-4" aria-hidden="true" />
+                  Import CSV
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => {
+                    setShowCreateHousehold((prev) => !prev);
+                    setShowCsvImport(false);
+                  }}
+                  data-testid="open-create-household-button"
+                >
+                  <Plus className="size-4" aria-hidden="true" />
+                  New Household
+                </Button>
+              </>
+            ) : null}
+          </div>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={directory.totalHouseholds === 0}
-            onClick={handleExportDirectoryCsv}
-            data-testid="export-guest-directory-csv-button"
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div
+            className="flex flex-wrap items-center gap-1.5"
+            role="group"
+            aria-label="Filter by celebration side"
           >
-            <Download className="size-4" aria-hidden="true" />
-            Export Directory CSV
-          </Button>
-          {isWritable ? (
-            <>
+            <span className="text-muted-foreground mr-1 text-xs font-medium">Side:</span>
+            {(
+              [
+                { id: 'all', label: 'All Sides' },
+                ...GUEST_SIDE_OPTIONS.map((side) => ({
+                  id: side,
+                  label: GUEST_SIDE_LABELS[side],
+                })),
+              ] as const
+            ).map((option) => (
               <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setShowCsvImport((prev) => !prev);
-                  setShowCreateHousehold(false);
-                }}
-                data-testid="toggle-csv-import-button"
-              >
-                <FileSpreadsheet className="size-4" aria-hidden="true" />
-                Import CSV
-              </Button>
-              <Button
+                key={option.id}
                 type="button"
                 size="sm"
-                onClick={() => {
-                  setShowCreateHousehold((prev) => !prev);
-                  setShowCsvImport(false);
-                }}
-                data-testid="open-create-household-button"
+                variant={sideFilter === option.id ? 'default' : 'outline'}
+                aria-pressed={sideFilter === option.id}
+                onClick={() => setSideFilter(option.id)}
+                data-testid={`guests-side-filter-${option.id}`}
               >
-                <Plus className="size-4" aria-hidden="true" />
-                New Household
+                {option.label}
               </Button>
-            </>
+            ))}
+          </div>
+
+          {hasActiveFilters ? (
+            <p data-testid="guests-filtered-count" className="text-muted-foreground text-xs">
+              Showing {filteredHouseholds.length} of {directory.totalHouseholds} households
+            </p>
           ) : null}
         </div>
       </div>
@@ -966,13 +1014,28 @@ export function WeddingGuestDirectoryManager({
             <p className="text-sm font-medium">
               {directory.totalHouseholds === 0
                 ? 'No households added yet'
-                : 'No households match your search filter'}
+                : 'No households match your current filters'}
             </p>
             <p className="text-muted-foreground mt-1 text-xs">
               {directory.totalHouseholds === 0
                 ? 'Create your first household group manually or bulk import a CSV spreadsheet.'
-                : 'Try clearing the search query above.'}
+                : 'Try clearing your search or switching the celebration side filter above.'}
             </p>
+            {directory.totalHouseholds > 0 && hasActiveFilters ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="mt-4"
+                onClick={() => {
+                  setSearchTerm('');
+                  setSideFilter('all');
+                }}
+                data-testid="guests-clear-filters-button"
+              >
+                Clear Filters
+              </Button>
+            ) : null}
           </CardContent>
         </Card>
       ) : (

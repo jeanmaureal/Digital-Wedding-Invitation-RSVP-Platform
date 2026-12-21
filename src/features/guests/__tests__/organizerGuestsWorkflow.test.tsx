@@ -567,4 +567,196 @@ describe('WeddingGuestDirectoryManager — Households, CSV Import, QR Issuance &
       'Imported 1 household (2 guests). Skipped 1 duplicate household.',
     );
   });
+
+  it('filters households by celebration side (Bride, Groom, Mutual, Other), combines with search, and clears filters', async () => {
+    const user = userEvent.setup();
+
+    const makeGroup = (id: string, displayName: string, sortOrder: number) => ({
+      id,
+      wedding_id: TEST_WEDDING.id,
+      workspace_id: TEST_WORKSPACE_ID,
+      display_name: displayName,
+      max_attendees: 4,
+      notes: '',
+      sort_order: sortOrder,
+      created_by: TEST_USER_ID,
+      created_at: '2026-11-19T15:00:00.000Z',
+      updated_at: '2026-11-19T15:00:00.000Z',
+    });
+
+    const makeGuest = (
+      id: string,
+      groupId: string,
+      firstName: string,
+      lastName: string,
+      side: 'partner_one' | 'partner_two' | 'mutual' | 'other',
+    ) => ({
+      id,
+      group_id: groupId,
+      wedding_id: TEST_WEDDING.id,
+      workspace_id: TEST_WORKSPACE_ID,
+      first_name: firstName,
+      last_name: lastName,
+      email: '',
+      phone: '',
+      side,
+      is_child: false,
+      dietary_notes: '',
+      sort_order: 0,
+      created_at: '2026-11-19T15:00:00.000Z',
+      updated_at: '2026-11-19T15:00:00.000Z',
+    });
+
+    const brideGroupId = '44444444-4444-4444-8444-444444444101';
+    const groomGroupId = '44444444-4444-4444-8444-444444444102';
+    const mutualGroupId = '44444444-4444-4444-8444-444444444103';
+    const mixedGroupId = '44444444-4444-4444-8444-444444444104';
+
+    const directory: WeddingGuestDirectory = {
+      households: [
+        {
+          group: makeGroup(brideGroupId, 'Rivera Family', 0),
+          guests: [
+            makeGuest(
+              '66666666-6666-4666-8666-666666666101',
+              brideGroupId,
+              'Elena',
+              'Rivera',
+              'partner_one',
+            ),
+          ],
+          activeInvitation: null,
+          revokedCount: 0,
+          hasStoredToken: false,
+          activeInvitationIssuerName: null,
+        },
+        {
+          group: makeGroup(groomGroupId, 'Santos Family', 1),
+          guests: [
+            makeGuest(
+              '66666666-6666-4666-8666-666666666102',
+              groomGroupId,
+              'Mateo',
+              'Santos',
+              'partner_two',
+            ),
+          ],
+          activeInvitation: null,
+          revokedCount: 0,
+          hasStoredToken: false,
+          activeInvitationIssuerName: null,
+        },
+        {
+          group: makeGroup(mutualGroupId, 'College Friends', 2),
+          guests: [
+            makeGuest(
+              '66666666-6666-4666-8666-666666666103',
+              mutualGroupId,
+              'Sam',
+              'Lee',
+              'mutual',
+            ),
+          ],
+          activeInvitation: null,
+          revokedCount: 0,
+          hasStoredToken: false,
+          activeInvitationIssuerName: null,
+        },
+        {
+          group: makeGroup(mixedGroupId, 'Cruz-Diaz Household', 3),
+          guests: [
+            makeGuest(
+              '66666666-6666-4666-8666-666666666104',
+              mixedGroupId,
+              'Ana',
+              'Cruz',
+              'partner_one',
+            ),
+            makeGuest(
+              '66666666-6666-4666-8666-666666666105',
+              mixedGroupId,
+              'Leo',
+              'Diaz',
+              'partner_two',
+            ),
+          ],
+          activeInvitation: null,
+          revokedCount: 0,
+          hasStoredToken: false,
+          activeInvitationIssuerName: null,
+        },
+      ],
+      totalHouseholds: 4,
+      totalGuests: 5,
+      totalCapacity: 16,
+      activeLinksCount: 0,
+      sharedLinksCount: 0,
+    };
+
+    vi.spyOn(organizerGuestsApi, 'fetchWeddingGuestDirectory').mockResolvedValue(directory);
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <WeddingGuestDirectoryManager
+          userId={TEST_USER_ID}
+          workspaceId={TEST_WORKSPACE_ID}
+          callerRole="owner"
+          wedding={TEST_WEDDING}
+        />
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByTestId(`household-card-${brideGroupId}`)).toBeInTheDocument();
+    expect(screen.getByTestId(`household-card-${groomGroupId}`)).toBeInTheDocument();
+    expect(screen.getByTestId(`household-card-${mutualGroupId}`)).toBeInTheDocument();
+    expect(screen.getByTestId(`household-card-${mixedGroupId}`)).toBeInTheDocument();
+
+    // Bride's Side (partner_one) shows Rivera + mixed Cruz-Diaz
+    await user.click(screen.getByTestId('guests-side-filter-partner_one'));
+    expect(screen.getByTestId('guests-side-filter-partner_one')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByTestId(`household-card-${brideGroupId}`)).toBeInTheDocument();
+    expect(screen.getByTestId(`household-card-${mixedGroupId}`)).toBeInTheDocument();
+    expect(screen.queryByTestId(`household-card-${groomGroupId}`)).not.toBeInTheDocument();
+    expect(screen.queryByTestId(`household-card-${mutualGroupId}`)).not.toBeInTheDocument();
+    expect(screen.getByTestId('guests-filtered-count')).toHaveTextContent(
+      'Showing 2 of 4 households',
+    );
+
+    // Combine side filter with search
+    await user.type(screen.getByTestId('guests-search-input'), 'Cruz');
+    expect(screen.getByTestId(`household-card-${mixedGroupId}`)).toBeInTheDocument();
+    expect(screen.queryByTestId(`household-card-${brideGroupId}`)).not.toBeInTheDocument();
+    expect(screen.getByTestId('guests-filtered-count')).toHaveTextContent(
+      'Showing 1 of 4 households',
+    );
+
+    // Groom's Side (partner_two) + clearing search shows Santos + mixed
+    await user.clear(screen.getByTestId('guests-search-input'));
+    await user.click(screen.getByTestId('guests-side-filter-partner_two'));
+    expect(screen.getByTestId(`household-card-${groomGroupId}`)).toBeInTheDocument();
+    expect(screen.getByTestId(`household-card-${mixedGroupId}`)).toBeInTheDocument();
+    expect(screen.queryByTestId(`household-card-${brideGroupId}`)).not.toBeInTheDocument();
+
+    // Mutual shows only College Friends
+    await user.click(screen.getByTestId('guests-side-filter-mutual'));
+    expect(screen.getByTestId(`household-card-${mutualGroupId}`)).toBeInTheDocument();
+    expect(screen.queryByTestId(`household-card-${mixedGroupId}`)).not.toBeInTheDocument();
+
+    // Other / VIP shows empty state with Clear Filters button
+    await user.click(screen.getByTestId('guests-side-filter-other'));
+    expect(screen.getByTestId('guests-empty-state')).toBeInTheDocument();
+    await user.click(screen.getByTestId('guests-clear-filters-button'));
+    expect(screen.getByTestId(`household-card-${brideGroupId}`)).toBeInTheDocument();
+    expect(screen.getByTestId(`household-card-${groomGroupId}`)).toBeInTheDocument();
+    expect(screen.getByTestId(`household-card-${mutualGroupId}`)).toBeInTheDocument();
+    expect(screen.getByTestId(`household-card-${mixedGroupId}`)).toBeInTheDocument();
+    expect(screen.queryByTestId('guests-filtered-count')).not.toBeInTheDocument();
+  });
 });

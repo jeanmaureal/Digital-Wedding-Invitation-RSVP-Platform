@@ -15,9 +15,12 @@ import { translateOrganizerRsvpError } from '@/features/rsvp/api/rsvpErrors';
 import { RsvpQuestionsManagerCard } from '@/features/rsvp/components/organizer/RsvpQuestionsManagerCard';
 import { WeddingRsvpAnalyticsCard } from '@/features/rsvp/components/organizer/WeddingRsvpAnalyticsCard';
 import { rsvpQueryKeys } from '@/features/rsvp/queryKeys';
-import type {
-  OrganizerHouseholdRsvpEntry,
-  RsvpQuestionFormValues,
+import {
+  type OrganizerHouseholdRsvpEntry,
+  RSVP_GUEST_SIDE_LABELS,
+  RSVP_GUEST_SIDE_OPTIONS,
+  type RsvpGuestSide,
+  type RsvpQuestionFormValues,
 } from '@/features/rsvp/schemas/organizerRsvpSchemas';
 import { computeWeddingRsvpAnalytics } from '@/features/rsvp/utils/rsvpAnalytics';
 import {
@@ -38,6 +41,7 @@ export interface WeddingRsvpDashboardProps {
 }
 
 type ResponseFilter = 'all' | 'attending' | 'declined' | 'pending';
+type SideFilter = 'all' | RsvpGuestSide;
 
 function canManageRsvpQuestions(role: WorkspaceRole): boolean {
   return role === 'owner' || role === 'admin' || role === 'editor';
@@ -56,6 +60,7 @@ export function WeddingRsvpDashboard({
   const overviewKey = rsvpQueryKeys.overview(userId, workspaceId, weddingId);
 
   const [statusFilter, setStatusFilter] = useState<ResponseFilter>('all');
+  const [sideFilter, setSideFilter] = useState<SideFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const deferredSearchQuery = useDeferredValue(searchQuery);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -147,6 +152,12 @@ export function WeddingRsvpDashboard({
       if (statusFilter !== 'all' && entry.responseState !== statusFilter) {
         return false;
       }
+      if (
+        sideFilter !== 'all' &&
+        !entry.attendees.some((att) => (att.side ?? 'other') === sideFilter)
+      ) {
+        return false;
+      }
       if (!normalizedSearch) {
         return true;
       }
@@ -157,7 +168,7 @@ export function WeddingRsvpDashboard({
         `${att.firstName} ${att.lastName}`.toLowerCase().includes(normalizedSearch),
       );
     });
-  }, [overviewQuery.data?.households, statusFilter, deferredSearchQuery]);
+  }, [overviewQuery.data?.households, statusFilter, sideFilter, deferredSearchQuery]);
 
   const analytics = useMemo(() => {
     if (!overviewQuery.data) {
@@ -201,6 +212,8 @@ export function WeddingRsvpDashboard({
   }
 
   const overview = overviewQuery.data;
+  const hasActiveFilters =
+    statusFilter !== 'all' || sideFilter !== 'all' || searchQuery.trim() !== '';
   const isMutatingQuestion =
     createQuestionMutation.isPending ||
     updateQuestionMutation.isPending ||
@@ -363,52 +376,106 @@ export function WeddingRsvpDashboard({
         </CardHeader>
 
         <CardContent className="space-y-4">
-          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter RSVP status">
-              {(
-                [
-                  { id: 'all', label: 'All' },
-                  { id: 'attending', label: 'Attending' },
-                  { id: 'declined', label: 'Declined' },
-                  { id: 'pending', label: 'Awaiting RSVP' },
-                ] as const
-              ).map((tab) => (
-                <Button
-                  key={tab.id}
-                  type="button"
-                  size="sm"
-                  variant={statusFilter === tab.id ? 'default' : 'outline'}
-                  onClick={() => setStatusFilter(tab.id)}
-                  data-testid={`rsvp-filter-${tab.id}`}
-                >
-                  {tab.label}
-                </Button>
-              ))}
+          <div className="space-y-3">
+            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter RSVP status">
+                {(
+                  [
+                    { id: 'all', label: 'All' },
+                    { id: 'attending', label: 'Attending' },
+                    { id: 'declined', label: 'Declined' },
+                    { id: 'pending', label: 'Awaiting RSVP' },
+                  ] as const
+                ).map((tab) => (
+                  <Button
+                    key={tab.id}
+                    type="button"
+                    size="sm"
+                    variant={statusFilter === tab.id ? 'default' : 'outline'}
+                    onClick={() => setStatusFilter(tab.id)}
+                    data-testid={`rsvp-filter-${tab.id}`}
+                  >
+                    {tab.label}
+                  </Button>
+                ))}
+              </div>
+
+              <div className="relative max-w-xs flex-1">
+                <Search
+                  className="text-muted-foreground pointer-events-none absolute top-2.5 left-2.5 size-4"
+                  aria-hidden="true"
+                />
+                <Input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                  placeholder="Search household or guest…"
+                  aria-label="Search household or guest"
+                  className="pl-8"
+                />
+              </div>
             </div>
 
-            <div className="relative max-w-xs flex-1">
-              <Search
-                className="text-muted-foreground pointer-events-none absolute top-2.5 left-2.5 size-4"
-                aria-hidden="true"
-              />
-              <Input
-                type="search"
-                value={searchQuery}
-                onChange={(event) => setSearchQuery(event.target.value)}
-                placeholder="Search household or guest…"
-                aria-label="Search household or guest"
-                className="pl-8"
-              />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div
+                className="flex flex-wrap items-center gap-1.5"
+                role="group"
+                aria-label="Filter by celebration side"
+              >
+                <span className="text-muted-foreground mr-1 text-xs font-medium">Side:</span>
+                {(
+                  [
+                    { id: 'all', label: 'All Sides' },
+                    ...RSVP_GUEST_SIDE_OPTIONS.map((side) => ({
+                      id: side,
+                      label: RSVP_GUEST_SIDE_LABELS[side],
+                    })),
+                  ] as const
+                ).map((option) => (
+                  <Button
+                    key={option.id}
+                    type="button"
+                    size="sm"
+                    variant={sideFilter === option.id ? 'default' : 'outline'}
+                    aria-pressed={sideFilter === option.id}
+                    onClick={() => setSideFilter(option.id)}
+                    data-testid={`rsvp-side-filter-${option.id}`}
+                  >
+                    {option.label}
+                  </Button>
+                ))}
+              </div>
+
+              {hasActiveFilters ? (
+                <p data-testid="rsvp-filtered-count" className="text-muted-foreground text-xs">
+                  Showing {filteredHouseholds.length} of {overview.totalHouseholds} households
+                </p>
+              ) : null}
             </div>
           </div>
 
           {filteredHouseholds.length === 0 ? (
-            <p
-              data-testid="rsvp-responses-empty"
-              className="text-muted-foreground py-8 text-center text-xs"
-            >
-              No household entries match the selected filter.
-            </p>
+            <div data-testid="rsvp-responses-empty" className="py-8 text-center">
+              <p className="text-muted-foreground text-xs">
+                No household entries match the selected filter.
+              </p>
+              {overview.households.length > 0 && hasActiveFilters ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="mt-3"
+                  onClick={() => {
+                    setStatusFilter('all');
+                    setSideFilter('all');
+                    setSearchQuery('');
+                  }}
+                  data-testid="rsvp-clear-filters-button"
+                >
+                  Clear Filters
+                </Button>
+              ) : null}
+            </div>
           ) : (
             <div className="space-y-3">
               {filteredHouseholds.map((entry) => (
@@ -456,6 +523,11 @@ export function WeddingRsvpDashboard({
                           <span className="font-medium">
                             {att.firstName} {att.lastName}
                           </span>
+                          {att.side ? (
+                            <Badge variant="outline" className="text-[10px]">
+                              {RSVP_GUEST_SIDE_LABELS[att.side]}
+                            </Badge>
+                          ) : null}
                           <span className="text-muted-foreground">
                             ·{' '}
                             {att.attendanceStatus === 'attending'

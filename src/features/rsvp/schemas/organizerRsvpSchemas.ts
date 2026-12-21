@@ -20,6 +20,13 @@ export const RSVP_QUESTION_TYPE_LABELS: Readonly<Record<RsvpQuestionType, string
   boolean: 'Yes / No Question',
 };
 
+export const RSVP_GUEST_SIDE_OPTIONS = [
+  'partner_one',
+  'partner_two',
+  'mutual',
+  'other',
+] as const satisfies readonly RsvpGuestSide[];
+
 export const RSVP_GUEST_SIDE_LABELS: Readonly<Record<RsvpGuestSide, string>> = {
   partner_one: "Bride's Side",
   partner_two: "Groom's Side",

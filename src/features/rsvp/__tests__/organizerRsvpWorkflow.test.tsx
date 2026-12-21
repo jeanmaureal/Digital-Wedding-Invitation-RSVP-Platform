@@ -180,4 +180,164 @@ describe('WeddingRsvpDashboard — Custom RSVP Questions, Response Filtering & R
     expect(await screen.findByTestId('rsvp-viewer-readonly-banner')).toBeInTheDocument();
     expect(screen.queryByTestId('open-create-rsvp-question-button')).not.toBeInTheDocument();
   });
+
+  it('filters household RSVP entries by celebration side, combines with status filter, displays attendee side badges, and clears filters', async () => {
+    const user = userEvent.setup();
+
+    const brideAttendingId = '44444444-4444-4444-8444-444444444201';
+    const bridePendingId = '44444444-4444-4444-8444-444444444202';
+    const groomDeclinedId = '44444444-4444-4444-8444-444444444203';
+    const mutualAttendingId = '44444444-4444-4444-8444-444444444204';
+
+    const overview: WeddingRsvpOverview = {
+      questions: [],
+      households: [
+        {
+          groupId: brideAttendingId,
+          displayName: 'Rivera Family',
+          maxAttendees: 2,
+          responseState: 'attending',
+          submission: null,
+          attendees: [
+            {
+              guestId: '66666666-6666-4666-8666-666666666201',
+              firstName: 'Elena',
+              lastName: 'Rivera',
+              isChild: false,
+              attendanceStatus: 'attending',
+              dietaryNotes: '',
+              side: 'partner_one',
+            },
+          ],
+          answers: [],
+        },
+        {
+          groupId: bridePendingId,
+          displayName: 'Mendoza Household',
+          maxAttendees: 2,
+          responseState: 'pending',
+          submission: null,
+          attendees: [
+            {
+              guestId: '66666666-6666-4666-8666-666666666202',
+              firstName: 'Clara',
+              lastName: 'Mendoza',
+              isChild: false,
+              attendanceStatus: 'pending',
+              dietaryNotes: '',
+              side: 'partner_one',
+            },
+          ],
+          answers: [],
+        },
+        {
+          groupId: groomDeclinedId,
+          displayName: 'Santos Family',
+          maxAttendees: 2,
+          responseState: 'declined',
+          submission: null,
+          attendees: [
+            {
+              guestId: '66666666-6666-4666-8666-666666666203',
+              firstName: 'Mateo',
+              lastName: 'Santos',
+              isChild: false,
+              attendanceStatus: 'declined',
+              dietaryNotes: '',
+              side: 'partner_two',
+            },
+          ],
+          answers: [],
+        },
+        {
+          groupId: mutualAttendingId,
+          displayName: 'College Crew',
+          maxAttendees: 2,
+          responseState: 'attending',
+          submission: null,
+          attendees: [
+            {
+              guestId: '66666666-6666-4666-8666-666666666204',
+              firstName: 'Sam',
+              lastName: 'Lee',
+              isChild: false,
+              attendanceStatus: 'attending',
+              dietaryNotes: '',
+              side: 'mutual',
+            },
+          ],
+          answers: [],
+        },
+      ],
+      totalHouseholds: 4,
+      respondedHouseholdsCount: 3,
+      pendingHouseholdsCount: 1,
+      attendingHouseholdsCount: 2,
+      declinedHouseholdsCount: 1,
+      totalAttendingGuestsCount: 2,
+    };
+
+    vi.spyOn(organizerRsvpApi, 'fetchWeddingRsvpOverview').mockResolvedValue(overview);
+
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <WeddingRsvpDashboard
+          userId={TEST_USER_ID}
+          workspaceId={TEST_WORKSPACE_ID}
+          weddingId={TEST_WEDDING_ID}
+          callerRole="editor"
+        />
+      </QueryClientProvider>,
+    );
+
+    expect(
+      await screen.findByTestId(`rsvp-household-entry-${brideAttendingId}`),
+    ).toBeInTheDocument();
+    // Attendee side badges render inside household cards
+    expect(screen.getByTestId(`rsvp-household-entry-${brideAttendingId}`)).toHaveTextContent(
+      "Bride's Side",
+    );
+    expect(screen.getByTestId(`rsvp-household-entry-${groomDeclinedId}`)).toHaveTextContent(
+      "Groom's Side",
+    );
+    expect(screen.getByTestId(`rsvp-household-entry-${mutualAttendingId}`)).toHaveTextContent(
+      'Mutual Friends & Family',
+    );
+
+    // Filter by Bride's Side (partner_one)
+    await user.click(screen.getByTestId('rsvp-side-filter-partner_one'));
+    expect(screen.getByTestId('rsvp-side-filter-partner_one')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByTestId(`rsvp-household-entry-${brideAttendingId}`)).toBeInTheDocument();
+    expect(screen.getByTestId(`rsvp-household-entry-${bridePendingId}`)).toBeInTheDocument();
+    expect(screen.queryByTestId(`rsvp-household-entry-${groomDeclinedId}`)).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId(`rsvp-household-entry-${mutualAttendingId}`),
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId('rsvp-filtered-count')).toHaveTextContent(
+      'Showing 2 of 4 households',
+    );
+
+    // Combine status filter (Attending) + side filter (Bride's Side)
+    await user.click(screen.getByTestId('rsvp-filter-attending'));
+    expect(screen.getByTestId(`rsvp-household-entry-${brideAttendingId}`)).toBeInTheDocument();
+    expect(screen.queryByTestId(`rsvp-household-entry-${bridePendingId}`)).not.toBeInTheDocument();
+    expect(screen.getByTestId('rsvp-filtered-count')).toHaveTextContent(
+      'Showing 1 of 4 households',
+    );
+
+    // Switch to Groom's Side while Attending is active -> empty state + Clear Filters
+    await user.click(screen.getByTestId('rsvp-side-filter-partner_two'));
+    expect(screen.getByTestId('rsvp-responses-empty')).toBeInTheDocument();
+    await user.click(screen.getByTestId('rsvp-clear-filters-button'));
+    expect(screen.getByTestId(`rsvp-household-entry-${brideAttendingId}`)).toBeInTheDocument();
+    expect(screen.getByTestId(`rsvp-household-entry-${bridePendingId}`)).toBeInTheDocument();
+    expect(screen.getByTestId(`rsvp-household-entry-${groomDeclinedId}`)).toBeInTheDocument();
+    expect(screen.getByTestId(`rsvp-household-entry-${mutualAttendingId}`)).toBeInTheDocument();
+    expect(screen.queryByTestId('rsvp-filtered-count')).not.toBeInTheDocument();
+  });
 });
