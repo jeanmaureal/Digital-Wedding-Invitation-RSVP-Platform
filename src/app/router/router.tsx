@@ -1,5 +1,6 @@
 import { createBrowserRouter, type RouteObject } from 'react-router';
 import { PublicLayout } from '@/app/layouts/PublicLayout';
+import { RouteErrorBoundary } from '@/components/shared/AppErrorBoundary';
 import { ROUTES } from '@/lib/constants/routes';
 import { NotFoundPage } from '@/portals/public/NotFoundPage';
 import { PublicHomePage } from '@/portals/public/PublicHomePage';
@@ -7,6 +8,7 @@ import { PublicHomePage } from '@/portals/public/PublicHomePage';
 export const appRoutes: RouteObject[] = [
   {
     element: <PublicLayout />,
+    ErrorBoundary: RouteErrorBoundary,
     HydrateFallback: () => (
       <div className="text-muted-foreground flex min-h-screen items-center justify-center text-sm">
         Loading wedding website…
@@ -41,6 +43,7 @@ export const appRoutes: RouteObject[] = [
   },
   {
     path: ROUTES.organizerRoot,
+    ErrorBoundary: RouteErrorBoundary,
     HydrateFallback: () => (
       <div className="text-muted-foreground flex min-h-screen items-center justify-center text-sm">
         Loading organizer workspace…

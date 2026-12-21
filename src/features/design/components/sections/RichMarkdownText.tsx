@@ -35,8 +35,10 @@ function renderInlineMarkdown(input: string, keyPrefix = 'md'): ReactNode[] {
     return [];
   }
 
+  // Avoid regex lookbehinds (`(?<!...)`) because Safari / iOS WebKit < 16.4
+  // throws a parse-time SyntaxError ("invalid group specifier name") when loading the module.
   const tokenRegex =
-    /(\*\*\*[^*\n]+?\*\*\*|___[^_\n]+?___|\*\*[^*\n]+?\*\*|__[^_\n]+?__|~~[^~\n]+?~~|`[^`\n]+?`|\[[^\]\n]+?\]\(https:\/\/[^\s)]+\)|\*[^*\s][^*\n]*?\*|(?<![A-Za-z0-9])_[^_\s][^_\n]*?_(?![A-Za-z0-9]))/g;
+    /(\*\*\*[^*\n]+?\*\*\*|___[^_\n]+?___|\*\*[^*\n]+?\*\*|__[^_\n]+?__|~~[^~\n]+?~~|`[^`\n]+?`|\[[^\]\n]+?\]\(https:\/\/[^\s)]+\)|\*[^*\s][^*\n]*?\*|_[^_\s][^_\n]*?_(?![A-Za-z0-9]))/g;
 
   const nodes: ReactNode[] = [];
   let lastIndex = 0;
@@ -44,11 +46,25 @@ function renderInlineMarkdown(input: string, keyPrefix = 'md'): ReactNode[] {
   let partIdx = 0;
 
   while (match !== null) {
+    const token = match[0];
+
+    // Enforce the word-boundary check that was previously a negative lookbehind:
+    // ignore single-underscore italic tokens preceded by an ASCII alphanumeric character.
+    if (
+      token.startsWith('_') &&
+      !token.startsWith('__') &&
+      match.index > 0 &&
+      /[A-Za-z0-9]/.test(input.charAt(match.index - 1))
+    ) {
+      tokenRegex.lastIndex = match.index + 1;
+      match = tokenRegex.exec(input);
+      continue;
+    }
+
     if (match.index > lastIndex) {
       nodes.push(input.slice(lastIndex, match.index));
     }
 
-    const token = match[0];
     const key = `${keyPrefix}-${partIdx}`;
     partIdx += 1;
 
@@ -175,7 +191,10 @@ export function RichMarkdownText({
             <ul key={`blk-${blockIdx}`} className="list-disc space-y-1 pl-5 text-left">
               {lines.map((line, itemIdx) => (
                 <li key={`li-${blockIdx}-${itemIdx}`}>
-                  {renderInlineMarkdown(line.trim().replace(/^[-*]\s+/, ''), `li-${blockIdx}-${itemIdx}`)}
+                  {renderInlineMarkdown(
+                    line.trim().replace(/^[-*]\s+/, ''),
+                    `li-${blockIdx}-${itemIdx}`,
+                  )}
                 </li>
               ))}
             </ul>

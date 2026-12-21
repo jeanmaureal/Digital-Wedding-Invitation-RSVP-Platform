@@ -140,4 +140,53 @@ describe('appRoutes portal boundaries & organizer isolation (P0-AC01, P1-AC06, P
     expect(screen.getByTestId('route-not-found')).toBeInTheDocument();
     expect(organizerClientModule.hasInitializedOrganizerSupabaseClient()).toBe(false);
   });
+
+  it('renders RouteErrorBoundary instead of React Router developer error screen and redacts /i/:token', async () => {
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const rawToken = 'secret-guest-token-999999999999';
+    const rawMessage = `Failed loading chunk for /i/${rawToken}?ref=messenger`;
+
+    try {
+      const publicRootRoute = appRoutes[0];
+      const router = createMemoryRouter(
+        [
+          {
+            element: publicRootRoute?.element,
+            ErrorBoundary: publicRootRoute?.ErrorBoundary,
+            HydrateFallback: publicRootRoute?.HydrateFallback,
+            children: [
+              {
+                path: '/i/:token',
+                lazy: async () => {
+                  throw new SyntaxError(rawMessage);
+                },
+              },
+            ],
+          },
+        ],
+        {
+          initialEntries: [`/i/${rawToken}`],
+        },
+      );
+
+      const { container } = render(
+        <AppProviders>
+          <RouterProvider router={router} />
+        </AppProviders>,
+      );
+
+      expect(await screen.findByTestId('route-error-boundary')).toBeInTheDocument();
+      expect(screen.getByText('Something Went Wrong')).toBeInTheDocument();
+      expect(container.textContent).not.toContain('Unexpected Application Error!');
+      expect(container.textContent).not.toContain('Hey developer');
+      expect(container.innerHTML).not.toContain(rawToken);
+      expect(container.innerHTML).not.toContain('Failed loading chunk');
+
+      const loggedOutput = consoleSpy.mock.calls.map((args) => JSON.stringify(args)).join(' ');
+      expect(loggedOutput).not.toContain(rawToken);
+      expect(loggedOutput).toContain('/i/[REDACTED_TOKEN]');
+    } finally {
+      consoleSpy.mockRestore();
+    }
+  });
 });

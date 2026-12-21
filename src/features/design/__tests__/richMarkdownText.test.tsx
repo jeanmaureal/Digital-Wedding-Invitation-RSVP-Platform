@@ -42,4 +42,29 @@ describe('RichMarkdownText (XSS-safe inline & multiline Markdown)', () => {
     expect(container.querySelector('ul strong')?.textContent).toBe('Olive');
     expect(container.querySelector('ul em')?.textContent).toBe('Butter');
   });
+
+  it('renders underscore italic, bold, and bold-italic tokens without breaking on word boundaries', () => {
+    const { container } = render(
+      <RichMarkdownText text="_start_ and (_a_) plus __bold__ and ___both___." />,
+    );
+
+    const italics = Array.from(container.querySelectorAll('em')).map((el) => el.textContent);
+    expect(italics).toEqual(['start', 'a', 'both']);
+    expect(container.querySelector('strong')?.textContent).toBe('bold');
+    expect(container.querySelector('strong > em')?.textContent).toBe('both');
+  });
+
+  it('preserves snake_case and alphanumeric-adjacent underscores as literal text', () => {
+    const { container } = render(
+      <RichMarkdownText text="foo_bar_baz foo_bar_ a_b_ foo_bar_ _baz_ foo_bar **bold**_" />,
+    );
+
+    const italics = Array.from(container.querySelectorAll('em')).map((el) => el.textContent);
+    expect(italics).toEqual(['baz']);
+    expect(container.querySelector('strong')?.textContent).toBe('bold');
+    expect(container.textContent).toContain('foo_bar_baz');
+    expect(container.textContent).toContain('foo_bar_');
+    expect(container.textContent).toContain('a_b_');
+    expect(container.textContent).toContain('foo_bar_ baz');
+  });
 });
