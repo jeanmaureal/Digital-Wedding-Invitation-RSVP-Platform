@@ -69,12 +69,7 @@ interface ColorFieldConfig {
   readonly key: ColorOverrideKey;
   readonly label: string;
   readonly presetKey:
-    | 'accentHex'
-    | 'canvasBg'
-    | 'surfaceBg'
-    | 'inkPrimary'
-    | 'inkMuted'
-    | 'borderColor';
+    'accentHex' | 'canvasBg' | 'surfaceBg' | 'inkPrimary' | 'inkMuted' | 'borderColor';
   readonly inputId: string;
   readonly testId: string;
   readonly errorId: string;
@@ -297,10 +292,7 @@ export function ThemeControlsPanel({
     );
   };
 
-  const applyOverridePatch = (
-    patch: Partial<ThemeTokenOverrides>,
-    immediate = false,
-  ) => {
+  const applyOverridePatch = (patch: Partial<ThemeTokenOverrides>, immediate = false) => {
     if (!canEdit) {
       return;
     }
@@ -419,8 +411,7 @@ export function ThemeControlsPanel({
         true,
       );
     } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : 'Unable to upload background image.';
+      const message = err instanceof Error ? err.message : 'Unable to upload background image.';
       setBgUrlError(message);
     } finally {
       setIsUploadingBg(false);
@@ -526,8 +517,7 @@ export function ThemeControlsPanel({
         true,
       );
     } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : 'Unable to upload monogram image.';
+      const message = err instanceof Error ? err.message : 'Unable to upload monogram image.';
       setMonogramUrlError(message);
     } finally {
       setIsUploadingMonogram(false);
@@ -614,7 +604,11 @@ export function ThemeControlsPanel({
       extra.headingFontPair = (value || undefined) as ThemeTokenOverrides['headingFontPair'];
     }
     // Preserve body selection if legacy font was active on body
-    if (!overrides.bodyCustomFontId && overrides.customFontUrl && overrides.customFontTarget === 'both') {
+    if (
+      !overrides.bodyCustomFontId &&
+      overrides.customFontUrl &&
+      overrides.customFontTarget === 'both'
+    ) {
       extra.bodyCustomFontId = LEGACY_CUSTOM_FONT_ID;
     }
     applyOverridePatch(buildMigratedLibraryPatch(migratedFonts, extra));
@@ -1360,9 +1354,7 @@ export function ThemeControlsPanel({
 
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs">
-                  <Label htmlFor="theme-bg-opacity-slider">
-                    Backdrop transparency / wash
-                  </Label>
+                  <Label htmlFor="theme-bg-opacity-slider">Backdrop transparency / wash</Label>
                   <span
                     className="text-muted-foreground font-mono text-[11px]"
                     data-testid="theme-bg-opacity-readout"
@@ -1481,7 +1473,8 @@ export function ThemeControlsPanel({
               data-testid="theme-animation-style-select"
               onChange={(e) =>
                 applyOverridePatch({
-                  animationStyle: (e.target.value || undefined) as ThemeTokenOverrides['animationStyle'],
+                  animationStyle: (e.target.value ||
+                    undefined) as ThemeTokenOverrides['animationStyle'],
                 })
               }
             >
@@ -1605,7 +1598,8 @@ export function ThemeControlsPanel({
               data-testid="theme-section-spacing-select"
               onChange={(e) =>
                 applyOverridePatch({
-                  sectionSpacing: (e.target.value || undefined) as ThemeTokenOverrides['sectionSpacing'],
+                  sectionSpacing: (e.target.value ||
+                    undefined) as ThemeTokenOverrides['sectionSpacing'],
                 })
               }
             >
@@ -1625,7 +1619,8 @@ export function ThemeControlsPanel({
               data-testid="theme-ornament-style-select"
               onChange={(e) =>
                 applyOverridePatch({
-                  ornamentStyle: (e.target.value || undefined) as ThemeTokenOverrides['ornamentStyle'],
+                  ornamentStyle: (e.target.value ||
+                    undefined) as ThemeTokenOverrides['ornamentStyle'],
                 })
               }
             >
@@ -1809,7 +1804,10 @@ export function ThemeControlsPanel({
               onChange={(e) => handleMonogramUrlTextChange(e.target.value)}
               className="h-8 text-xs"
             />
-            <FormFieldError id="theme-monogram-image-url-error" message={monogramUrlError ?? undefined} />
+            <FormFieldError
+              id="theme-monogram-image-url-error"
+              message={monogramUrlError ?? undefined}
+            />
           </div>
 
           {overrides.monogramImageUrl ? (

@@ -24,20 +24,18 @@ const dressCodeFormSchema = z
     swatchAlignment: dressCodeSwatchAlignmentSchema.optional(),
     swatches: z.array(dressCodeSwatchItemSchema).max(5),
   })
-  .transform(
-    (vals): DressCodeSectionContent => ({
-      heading: vals.heading,
-      dressCodeTitle: vals.dressCodeTitle,
-      guidance: vals.guidance,
-      swatchHexes: vals.swatches.map((s) => s.hex),
-      swatches: vals.swatches.map((s) => ({
-        hex: s.hex,
-        ...(s.label?.trim() ? { label: s.label.trim() } : {}),
-        ...(s.subLabel?.trim() ? { subLabel: s.subLabel.trim() } : {}),
-      })),
-      ...(vals.swatchAlignment ? { swatchAlignment: vals.swatchAlignment } : {}),
-    }),
-  );
+  .transform((vals): DressCodeSectionContent => ({
+    heading: vals.heading,
+    dressCodeTitle: vals.dressCodeTitle,
+    guidance: vals.guidance,
+    swatchHexes: vals.swatches.map((s) => s.hex),
+    swatches: vals.swatches.map((s) => ({
+      hex: s.hex,
+      ...(s.label?.trim() ? { label: s.label.trim() } : {}),
+      ...(s.subLabel?.trim() ? { subLabel: s.subLabel.trim() } : {}),
+    })),
+    ...(vals.swatchAlignment ? { swatchAlignment: vals.swatchAlignment } : {}),
+  }));
 
 type DressCodeFormInput = z.input<typeof dressCodeFormSchema>;
 

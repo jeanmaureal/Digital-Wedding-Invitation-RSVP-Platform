@@ -6,13 +6,7 @@ import type { TypedSupabaseClient } from '@/lib/supabase/publicClient';
 export const WEDDING_ASSETS_BUCKET = 'wedding-assets' as const;
 
 export type WeddingAssetCategory =
-  | 'backgrounds'
-  | 'fonts'
-  | 'milestones'
-  | 'gifts'
-  | 'monograms'
-  | 'venues'
-  | 'audio';
+  'backgrounds' | 'fonts' | 'milestones' | 'gifts' | 'monograms' | 'venues' | 'audio';
 
 const IMAGE_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'webp', 'avif', 'gif']);
 const MOTION_VIDEO_EXTENSIONS = new Set(['mp4', 'webm', 'mov']);
@@ -149,9 +143,7 @@ export function validateWeddingAssetFile(
       ok: true,
       ext,
       contentType:
-        ext === 'webm'
-          ? 'audio/webm'
-          : (MIME_BY_EXTENSION[ext] ?? (file.type || 'audio/mpeg')),
+        ext === 'webm' ? 'audio/webm' : (MIME_BY_EXTENSION[ext] ?? (file.type || 'audio/mpeg')),
     };
   }
 

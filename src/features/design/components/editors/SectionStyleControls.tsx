@@ -18,11 +18,7 @@ import {
 import { ALL_BUILTIN_FONT_OPTIONS } from '@/features/design/themes/themePresets';
 
 type SectionColorKey =
-  | 'backgroundBgHex'
-  | 'surfaceBgHex'
-  | 'inkPrimaryHex'
-  | 'inkMutedHex'
-  | 'accentHex';
+  'backgroundBgHex' | 'surfaceBgHex' | 'inkPrimaryHex' | 'inkMutedHex' | 'accentHex';
 
 const SECTION_COLOR_FIELDS: ReadonlyArray<{
   readonly key: SectionColorKey;
@@ -45,9 +41,7 @@ export interface SectionStyleControlsProps {
   readonly onValidationIssue: (message: string | null) => void;
 }
 
-function cleanSectionStyle(
-  raw: Partial<SectionStyleOverrides>,
-): SectionStyleOverrides | undefined {
+function cleanSectionStyle(raw: Partial<SectionStyleOverrides>): SectionStyleOverrides | undefined {
   const cleaned: Record<string, string | number> = {};
   if (raw.backgroundBgHex) cleaned.backgroundBgHex = raw.backgroundBgHex;
   if (raw.surfaceBgHex) cleaned.surfaceBgHex = raw.surfaceBgHex;
@@ -161,7 +155,7 @@ export function SectionStyleControls({
         aria-expanded={isOpen}
         className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left text-xs font-semibold transition-colors hover:bg-muted/40"
       >
-          <span className="flex flex-wrap items-center gap-2">
+        <span className="flex flex-wrap items-center gap-2">
           <Palette className="text-muted-foreground size-3.5" aria-hidden="true" />
           <span>Section Canvas Style (Colors, Borders, Motion, Font &amp; Size)</span>
           {activeOverrideCount > 0 ? (
@@ -252,9 +246,7 @@ export function SectionStyleControls({
                 onChange={(e) =>
                   applyPatch({
                     headingSize:
-                      e.target.value === 'md'
-                        ? undefined
-                        : (e.target.value as SectionFontScale),
+                      e.target.value === 'md' ? undefined : (e.target.value as SectionFontScale),
                   })
                 }
                 className="h-8 text-xs"
@@ -315,9 +307,7 @@ export function SectionStyleControls({
                 onChange={(e) =>
                   applyPatch({
                     bodySize:
-                      e.target.value === 'md'
-                        ? undefined
-                        : (e.target.value as SectionFontScale),
+                      e.target.value === 'md' ? undefined : (e.target.value as SectionFontScale),
                   })
                 }
                 className="h-8 text-xs"
@@ -378,8 +368,7 @@ export function SectionStyleControls({
                   onChange={(e) =>
                     applyPatch({
                       cardBorderStyle: (e.target.value || undefined) as
-                        | CardBorderStyleId
-                        | undefined,
+                        CardBorderStyleId | undefined,
                     })
                   }
                   className="h-8 text-xs"
@@ -494,8 +483,7 @@ export function SectionStyleControls({
                   onChange={(e) =>
                     applyPatch({
                       featureMotion: (e.target.value || undefined) as
-                        | ElementMotionStyle
-                        | undefined,
+                        ElementMotionStyle | undefined,
                     })
                   }
                   className="h-8 text-xs"

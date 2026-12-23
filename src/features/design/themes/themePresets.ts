@@ -510,8 +510,7 @@ export function resolveInvitationTheme(config: WeddingThemeConfig): ResolvedInvi
   const backgroundEffect: BackgroundEffectId =
     overrides.backgroundEffect ?? DEFAULT_BACKGROUND_EFFECT;
   const cardOpacity = overrides.cardOpacity ?? DEFAULT_CARD_OPACITY;
-  const cardBorderStyle: CardBorderStyleId =
-    overrides.cardBorderStyle ?? DEFAULT_CARD_BORDER_STYLE;
+  const cardBorderStyle: CardBorderStyleId = overrides.cardBorderStyle ?? DEFAULT_CARD_BORDER_STYLE;
   const cardTexture: CardTextureId = overrides.cardTexture ?? DEFAULT_CARD_TEXTURE;
   const animationStyle: InvitationAnimationStyle =
     overrides.animationStyle ?? DEFAULT_ANIMATION_STYLE;

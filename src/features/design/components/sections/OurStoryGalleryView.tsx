@@ -188,7 +188,7 @@ export function OurStoryGalleryView({
 
   const visibleMilestones = content.milestones.filter(hasMilestoneContent);
 
-  const activeLightboxImage = lightbox ? lightbox.images[lightbox.index] ?? null : null;
+  const activeLightboxImage = lightbox ? (lightbox.images[lightbox.index] ?? null) : null;
 
   return (
     <div
@@ -236,7 +236,9 @@ export function OurStoryGalleryView({
               className="mx-auto max-w-2xl text-lg italic sm:text-xl"
               style={{ fontFamily: 'var(--inv-font-heading)', color: 'var(--inv-accent)' }}
             >
-              &ldquo;<RichMarkdownText text={content.leadQuote} />&rdquo;
+              &ldquo;
+              <RichMarkdownText text={content.leadQuote} />
+              &rdquo;
             </blockquote>
           ) : null}
 
@@ -343,10 +345,7 @@ export function OurStoryGalleryView({
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-xs"
           onClick={() => setLightbox(null)}
         >
-          <div
-            className="relative max-h-[90vh] max-w-4xl"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div className="relative max-h-[90vh] max-w-4xl" onClick={(e) => e.stopPropagation()}>
             <button
               type="button"
               aria-label="Close photo"

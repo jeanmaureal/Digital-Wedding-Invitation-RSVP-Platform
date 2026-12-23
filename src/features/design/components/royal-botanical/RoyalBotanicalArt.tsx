@@ -425,7 +425,13 @@ export function WaxSealMonogram({
         >
           <defs>
             <filter id={`rb-wax-shadow-${uid}`} x="-25%" y="-25%" width="150%" height="150%">
-              <feDropShadow dx="0" dy="4" stdDeviation="4" floodColor="#10160A" floodOpacity="0.58" />
+              <feDropShadow
+                dx="0"
+                dy="4"
+                stdDeviation="4"
+                floodColor="#10160A"
+                floodOpacity="0.58"
+              />
               <feDropShadow
                 dx="0"
                 dy="1.2"
@@ -633,8 +639,7 @@ export function WaxSealMonogram({
           style={{
             fontFamily: "Garamond, 'Baskerville Old Face', 'Palatino Linotype', Georgia, serif",
             color: '#3E2B09',
-            textShadow:
-              '0 1px 0 rgba(255, 246, 204, 0.58), 0 -0.75px 0.6px rgba(48, 30, 4, 0.35)',
+            textShadow: '0 1px 0 rgba(255, 246, 204, 0.58), 0 -0.75px 0.6px rgba(48, 30, 4, 0.35)',
           }}
         >
           {imageUrl ? (

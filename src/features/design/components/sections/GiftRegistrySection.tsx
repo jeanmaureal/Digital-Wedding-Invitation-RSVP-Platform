@@ -191,8 +191,7 @@ export function GiftRegistrySection({
   const sectionRef = useRef<HTMLElement | null>(null);
   const [selectedAccountIndex, setSelectedAccountIndex] = useState(0);
 
-  const safeIndex =
-    selectedAccountIndex < content.accounts.length ? selectedAccountIndex : 0;
+  const safeIndex = selectedAccountIndex < content.accounts.length ? selectedAccountIndex : 0;
   const activeAccount = content.accounts[safeIndex] ?? null;
 
   const handleReturnToTop = () => {
@@ -317,7 +316,9 @@ export function GiftRegistrySection({
             </div>
           ) : null}
 
-          {activeAccount ? <AccountGiftCard key={activeAccount.id} account={activeAccount} /> : null}
+          {activeAccount ? (
+            <AccountGiftCard key={activeAccount.id} account={activeAccount} />
+          ) : null}
         </div>
 
         {/* Return to the Invitation button */}

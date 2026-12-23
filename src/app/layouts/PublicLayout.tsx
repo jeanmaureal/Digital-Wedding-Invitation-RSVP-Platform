@@ -45,7 +45,8 @@ export function PublicLayout(): JSX.Element {
 
       {!isGuestInvitationRoute ? (
         <footer className="bg-background/90 text-muted-foreground relative z-20 border-t py-6 text-center text-xs backdrop-blur-sm">
-          Digital Wedding Invitation &amp; RSVP Platform · Guest access requires no organizer account
+          Digital Wedding Invitation &amp; RSVP Platform · Guest access requires no organizer
+          account
         </footer>
       ) : null}
     </div>

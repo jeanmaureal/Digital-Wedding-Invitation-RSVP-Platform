@@ -101,10 +101,7 @@ export function GiftRegistrySectionEditor({
     }
   };
 
-  const handleQrFileUpload = async (
-    accountIndex: number,
-    event: ChangeEvent<HTMLInputElement>,
-  ) => {
+  const handleQrFileUpload = async (accountIndex: number, event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file || !canEdit) {

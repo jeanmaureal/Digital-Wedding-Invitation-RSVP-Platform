@@ -28,9 +28,9 @@ export function formatMilestoneDate(rawDate: string | undefined): string | null 
 export function hasMilestoneContent(milestone: StoryMilestone): boolean {
   return Boolean(
     milestone.periodLabel.trim() ||
-      milestone.dateLabel?.trim() ||
-      milestone.title.trim() ||
-      milestone.description.trim() ||
-      (milestone.images && milestone.images.length > 0),
+    milestone.dateLabel?.trim() ||
+    milestone.title.trim() ||
+    milestone.description.trim() ||
+    (milestone.images && milestone.images.length > 0),
   );
 }
