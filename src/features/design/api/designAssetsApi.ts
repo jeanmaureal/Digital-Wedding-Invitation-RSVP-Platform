@@ -17,6 +17,20 @@ const MAX_IMAGE_BYTES = 50 * 1024 * 1024; // 50 MiB
 const MAX_FONT_BYTES = 15 * 1024 * 1024; // 15 MiB
 const MAX_AUDIO_BYTES = 20 * 1024 * 1024; // 20 MiB
 
+const IMAGE_MAX_DIMENSION_BY_CATEGORY: Readonly<Record<WeddingAssetCategory, number>> = {
+  backgrounds: 1920,
+  monograms: 1024,
+  milestones: 1600,
+  gifts: 1600,
+  venues: 1600,
+  fonts: 1600,
+  audio: 1600,
+};
+
+const WEBP_QUALITY = 0.82;
+const JPEG_FALLBACK_QUALITY = 0.84;
+const SKIP_COMPRESSION_MAX_BYTES = 150 * 1024; // 150 KiB
+
 const MIME_BY_EXTENSION: Readonly<Record<string, string>> = {
   jpg: 'image/jpeg',
   jpeg: 'image/jpeg',
@@ -174,6 +188,212 @@ function generateAssetUuid(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
+export interface ResizedDimensions {
+  readonly width: number;
+  readonly height: number;
+  readonly resized: boolean;
+}
+
+export function computeResizedDimensions(
+  width: number,
+  height: number,
+  maxDimension: number,
+): ResizedDimensions {
+  if (width <= maxDimension && height <= maxDimension) {
+    return { width, height, resized: false };
+  }
+  const scale = maxDimension / Math.max(width, height);
+  return {
+    width: Math.max(1, Math.round(width * scale)),
+    height: Math.max(1, Math.round(height * scale)),
+    resized: true,
+  };
+}
+
+export interface PreparedWeddingAsset {
+  readonly body: Blob;
+  readonly ext: string;
+  readonly contentType: string;
+}
+
+interface DecodedImageSource {
+  readonly source: CanvasImageSource;
+  readonly width: number;
+  readonly height: number;
+  readonly release: () => void;
+}
+
+async function decodeImageSource(file: File): Promise<DecodedImageSource | null> {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const bitmap = await createImageBitmap(file);
+      return {
+        source: bitmap,
+        width: bitmap.width,
+        height: bitmap.height,
+        release: () => {
+          if (typeof bitmap.close === 'function') {
+            bitmap.close();
+          }
+        },
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  if (
+    typeof Image === 'undefined' ||
+    typeof URL === 'undefined' ||
+    typeof URL.createObjectURL !== 'function'
+  ) {
+    return null;
+  }
+
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const element = new Image();
+      const timeoutId = setTimeout(() => {
+        reject(new Error('Image decode timed out.'));
+      }, 5000);
+      element.onload = () => {
+        clearTimeout(timeoutId);
+        resolve(element);
+      };
+      element.onerror = () => {
+        clearTimeout(timeoutId);
+        reject(new Error('Image failed to decode.'));
+      };
+      element.src = objectUrl;
+    });
+    return {
+      source: img,
+      width: img.naturalWidth || img.width,
+      height: img.naturalHeight || img.height,
+      release: () => {
+        if (typeof URL.revokeObjectURL === 'function') {
+          URL.revokeObjectURL(objectUrl);
+        }
+      },
+    };
+  } catch {
+    if (typeof URL.revokeObjectURL === 'function') {
+      URL.revokeObjectURL(objectUrl);
+    }
+    return null;
+  }
+}
+
+function canvasToBlob(
+  canvas: HTMLCanvasElement,
+  mimeType: string,
+  quality?: number,
+): Promise<Blob | null> {
+  return new Promise((resolve) => {
+    try {
+      canvas.toBlob((blob) => resolve(blob), mimeType, quality);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+export async function optimizeImageForUpload(
+  file: File,
+  category: WeddingAssetCategory,
+  validated: { readonly ext: string; readonly contentType: string },
+): Promise<PreparedWeddingAsset> {
+  const original: PreparedWeddingAsset = {
+    body: file,
+    ext: validated.ext,
+    contentType: validated.contentType,
+  };
+
+  if (
+    category === 'fonts' ||
+    category === 'audio' ||
+    MOTION_VIDEO_EXTENSIONS.has(validated.ext) ||
+    validated.ext === 'gif' ||
+    typeof document === 'undefined'
+  ) {
+    return original;
+  }
+
+  try {
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      return original;
+    }
+
+    const decoded = await decodeImageSource(file);
+    if (!decoded) {
+      return original;
+    }
+
+    try {
+      if (decoded.width <= 0 || decoded.height <= 0) {
+        return original;
+      }
+
+      const maxDimension = IMAGE_MAX_DIMENSION_BY_CATEGORY[category];
+      const { width, height, resized } = computeResizedDimensions(
+        decoded.width,
+        decoded.height,
+        maxDimension,
+      );
+
+      if (!resized && file.size <= SKIP_COMPRESSION_MAX_BYTES) {
+        return original;
+      }
+
+      canvas.width = width;
+      canvas.height = height;
+
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(decoded.source, 0, 0, width, height);
+
+      let candidate: PreparedWeddingAsset | null = null;
+      const webpBlob = await canvasToBlob(canvas, 'image/webp', WEBP_QUALITY);
+      if (webpBlob && webpBlob.type === 'image/webp') {
+        candidate = {
+          body: webpBlob,
+          ext: 'webp',
+          contentType: 'image/webp',
+        };
+      } else {
+        const preserveAlpha = validated.ext === 'png' || category === 'monograms';
+        const fallbackMime = preserveAlpha ? 'image/png' : 'image/jpeg';
+        const fallbackExt = preserveAlpha ? 'png' : 'jpg';
+        const fallbackBlob = await canvasToBlob(
+          canvas,
+          fallbackMime,
+          preserveAlpha ? undefined : JPEG_FALLBACK_QUALITY,
+        );
+        if (fallbackBlob && fallbackBlob.size > 0) {
+          candidate = {
+            body: fallbackBlob,
+            ext: fallbackExt,
+            contentType: fallbackBlob.type || fallbackMime,
+          };
+        }
+      }
+
+      if (!candidate || candidate.body.size <= 0 || candidate.body.size >= file.size) {
+        return original;
+      }
+
+      return candidate;
+    } finally {
+      decoded.release();
+    }
+  } catch {
+    return original;
+  }
+}
+
 export async function uploadWeddingDesignAsset(
   params: {
     readonly workspaceId: string;
@@ -195,12 +415,13 @@ export async function uploadWeddingDesignAsset(
     throw new DesignDomainError('SCHEMA_VALIDATION_FAILED', validation.message);
   }
 
-  const storagePath = `${params.workspaceId}/${params.weddingId}/${params.category}/${generateAssetUuid()}.${validation.ext}`;
+  const prepared = await optimizeImageForUpload(params.file, params.category, validation);
+  const storagePath = `${params.workspaceId}/${params.weddingId}/${params.category}/${generateAssetUuid()}.${prepared.ext}`;
 
   const { error: uploadError } = await client.storage
     .from(WEDDING_ASSETS_BUCKET)
-    .upload(storagePath, params.file, {
-      contentType: validation.contentType,
+    .upload(storagePath, prepared.body, {
+      contentType: prepared.contentType,
       cacheControl: '31536000',
       upsert: false,
     });
